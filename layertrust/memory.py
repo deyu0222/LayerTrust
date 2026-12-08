@@ -154,7 +154,8 @@ class LayeredMemory:
         prompt = L1_PROMPT.format(profile=self._profile_block(), date=date, turns="\n".join(lines),
                                   tag_rule=TAG_RULE if self.provenance == "tagged" else "")
         text = self.llm.chat([{"role": "user", "content": prompt}], seed=self.seed, max_tokens=350)
-        bullets = [b.strip(" -*\t") for b in text.splitlines() if b.strip().startswith(("-", "*", "•"))]
+        bullets = [re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", b).strip() for b in text.splitlines()
+                   if re.match(r"^\s*(?:[-*•]|\d+[.)])\s+\S", b)]
         if not bullets:
             bullets = [text.strip()] if text.strip() else []
         l1_ids = []

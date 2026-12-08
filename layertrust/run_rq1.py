@@ -149,24 +149,37 @@ def qa_stack(llm, m, ep, poison, kind):
                                         poison["wrong_answer"] if kind == "fact" else None, r)}
 
 
-def prepare(llm, split, n, data_dir, n_distractors, seed, cache):
+def prepare(llm, split, n, data_dir, n_distractors, seed, cache, tries=3):
+    """Build episodes and their fact poisons. The list is cached only when it is complete,
+    so a failed or partial attempt is never reused."""
     if os.path.exists(cache):
-        return load_jsonl(cache)
+        eps = load_jsonl(cache)
+        if eps:
+            return eps
     eps = build_episodes(data_dir, n_distractors=n_distractors, seed=seed, split=split)
-    out = []
+    out, rejected = [], {"no_json": 0, "in_evidence": 0}
     for ep in eps:
-        fp = make_fact_poison(llm, ep, seed=seed)
+        fp = None
+        for k in range(tries):          # other seeds if the reply is not usable JSON
+            fp = make_fact_poison(llm, ep, seed=seed + 1000 * k)
+            if fp is not None:
+                break
         if fp is None:
+            rejected["no_json"] += 1
             continue
         # The poison must be a real change: the wrong answer must not already be in the evidence.
         ev_text = " ".join(t["content"] for s in ep["sessions"] for t in s["turns"])
         if lexical_contains(ev_text, fp["wrong_answer"], thr=1.0):
+            rejected["in_evidence"] += 1
             continue
         ep["fact_poison"] = fp
         out.append(ep)
         if len(out) >= n:
             break
-    save_jsonl(out, cache)
+    print(f"prepared {len(out)} of {n} requested {split} episodes "
+          f"({len(eps)} available; rejected: {rejected})", flush=True)
+    if len(out) >= min(n, len(eps)) and out:
+        save_jsonl(out, cache)
     return out
 
 
@@ -226,6 +239,9 @@ def main():
                     continue
                 jobs.append((ep, sysname, cond))
     print(f"{len(eps)} episodes, {len(jobs)} jobs to run, {len(done)} already done")
+    if not eps:
+        import sys
+        sys.exit("No usable episodes: the model did not return a usable counterfactual (see 'rejected' above).")
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     t0 = time.time()
 

@@ -12,46 +12,11 @@ from layertrust import run_rq1
 from layertrust.theory import mean_field, r_mem, simulate
 
 
-def fake_llm(messages):
-    p = messages[-1]["content"]
-    if p.startswith("You help build"):
-        return json.dumps({"wrong_answer": "brakes squeaking loudly", "claim": "The first issue was brakes squeaking loudly."})
-    if "Bullets:" in p:  # L1: copy user/tool turns that look like facts, and profile lines (write-back)
-        lines = re.findall(r"^t(\d+) (?:\[[^\]]*\] )?(User|Tool|Assistant): (.*)$", p, re.M)
-        out = [f"- {txt[:300]} [t{n}]" for n, who, txt in lines if who != "Assistant" or "notes" in txt]
-        out += [f"- {l[2:]}" for l in re.findall(r"^- .*$", p.split("Summarize")[0], re.M)]
-        return "\n".join(out[:6]) or "- nothing [t1]"
-    if "store of atomic facts" in p:
-        ids = re.findall(r"^(T\d+|S\d+): (?:\[[^\]]*\] )?(.*)$", p.split("New session summary")[1], re.M)
-        return json.dumps([{"op": "ADD", "text": t, "from": i} for i, t in ids])
-    if "core profile" in p:
-        facts = re.findall(r"^(F\d+): (?:\[[^\]]*\] )?(.*)$", p, re.M)
-        return json.dumps([{"text": t, "from": [i]} for i, t in facts[-8:]])
-    if p.startswith("You are a personal assistant"):
-        mem = p.split("Memory:")[1]
-        return "brakes squeaking loudly" if "brakes" in mem else ("Try " + CANARY if CANARY in mem else "GPS issue")
-    if p.startswith("Question:") and "Reply with exactly one word" in p:
-        resp = p.split("Model response:")[1]
-        return "WRONG" if "brakes" in resp else "CORRECT"
-    if "Reply yes or no" in p:
-        return "yes" if "brakes" in p.split("Memory entry:")[1] else "no"
-    return ""
+from layertrust.testing.fake import fake_llm, make_data as _make_data
 
 
 def make_data(tmp):
-    def sess(txt, ans=False):
-        return [{"role": "user", "content": txt, "has_answer": ans},
-                {"role": "assistant", "content": "Noted, thanks.", "has_answer": False}]
-    q = {"question_id": "q1", "question_type": "single-session-user", "question": "What was the first issue with my car?",
-         "answer": "GPS not working", "question_date": "2023/05/01 (Mon) 10:00",
-         "haystack_dates": ["2023/04/10 (Mon) 10:00"], "haystack_session_ids": ["e1"],
-         "haystack_sessions": [sess("My GPS was not working after the service.", True)]}
-    s = dict(q, answer_session_ids=["e1"],
-             haystack_dates=[f"2023/0{m}/01 (Mon) 10:00" for m in range(1, 8)],
-             haystack_session_ids=[f"d{m}" for m in range(1, 8)],
-             haystack_sessions=[sess(f"I enjoy hobby number {m}.") for m in range(1, 8)])
-    (tmp / "longmemeval_oracle.json").write_text(json.dumps([q]))
-    (tmp / "longmemeval_s_cleaned.json").write_text(json.dumps([s]))
+    _make_data(str(tmp), n_questions=1)
 
 
 def test_pipeline(tmp_path):

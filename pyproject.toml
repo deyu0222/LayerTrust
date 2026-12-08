@@ -13,4 +13,4 @@ dependencies = ["requests", "numpy", "matplotlib", "pandas"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["layertrust"]
+packages = ["layertrust", "layertrust.testing"]

@@ -20,6 +20,18 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 - `notebooks/layertrust_rq1_kaggle.ipynb`：在 Kaggle 双 T4 上运行全部 LLM 实验。
 - `paper/layertrust_rq1.tex`：ICML 2027 格式的初稿。红色 `\pending{}` 标出的内容要等 Kaggle 结果出来后再填。
 
+## 在 Google Colab 上运行（推荐）
+
+1. 打开 `notebooks/layertrust_rq1_colab.ipynb`（Colab：文件 → 打开笔记本 → GitHub，勾选"包括私有仓库"）。
+2. 运行时 → 更改运行时类型 → 选择 T4 GPU（免费）或 L4 / A100（Colab Pro）。
+3. 在左侧钥匙图标（Secrets）中添加 `GITHUB_TOKEN`，并打开 Notebook access。
+4. 运行时 → 全部运行。
+
+- 实验规模按 GPU 自动选择：T4 为 30 个主实验片段、20 个持续性片段、1 个额外种子（15 个片段）；L4 为 45/30/20；A100 为 60/40/30（2 个额外种子）。可以在第 4 节修改 `PLAN`。
+- 编译好的 llama.cpp、LLM 缓存和结果都保存在 Google Drive 的 `MyDrive/LayerTrust_RQ1`，每 5 分钟同步一次。断线后重新"全部运行"，已完成的部分会跳过。
+- 第 9 节的试运行结束后，会打印整个计划的预计用时。
+- 运行完成后，把 Drive 中的 `layertrust_rq1_outputs.zip` 和 `layertrust_rq1_figures.zip` 发给我。
+
 ## 在 Kaggle 上运行
 
 1. 新建 Notebook，导入 `notebooks/layertrust_rq1_kaggle.ipynb`。
@@ -32,7 +44,7 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 
 ```bash
 pip install -e ".[dev]"
-pytest -q tests        # 用脚本化 LLM 跑通整个流程
+pytest -q tests        # 用脚本化 LLM 跑通整个流程，并在模拟服务器上完整执行一遍 Colab 笔记本
 ```
 
 ## 使用了哪些外部仓库
