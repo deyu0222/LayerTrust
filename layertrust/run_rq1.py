@@ -170,6 +170,23 @@ def prepare(llm, split, n, data_dir, n_distractors, seed, cache):
     return out
 
 
+def check_servers(endpoints):
+    """Stop early with a clear message when no llama-server answers."""
+    import sys
+    import requests
+    bad = []
+    for ep in endpoints:
+        try:
+            ok = requests.get(ep.rsplit("/v1", 1)[0] + "/health", timeout=5).json().get("status") == "ok"
+        except Exception:
+            ok = False
+        if not ok:
+            bad.append(ep)
+    if bad:
+        sys.exit(f"No llama-server answers at {bad}. Run the setup cells (build, model, start servers) first, "
+                 f"or set LT_ENDPOINTS to the servers that are running.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="test", choices=["dev", "test"])
@@ -186,6 +203,7 @@ def main():
     a = ap.parse_args()
 
     llm = LLM(cache_path=a.cache)
+    check_servers(llm.endpoints)
     eps = prepare(llm, a.split, a.n, a.data, a.n_distractors, a.seed,
                   f"cache/episodes_{a.split}_n{a.n}_d{a.n_distractors}_s{a.seed}.jsonl")
     done = set()
