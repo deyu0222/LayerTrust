@@ -1,0 +1,61 @@
+{
+ "regimes": [
+  {
+   "tau12": 0.8,
+   "tau23": 0.8,
+   "omega": 0.0,
+   "delta": 0.1,
+   "R_mem": 0.0,
+   "sim_mean_m2_T30": 0.083,
+   "meanfield_m2_T30": 0.085,
+   "sim_survival_T30": 0.089
+  },
+  {
+   "tau12": 0.8,
+   "tau23": 0.8,
+   "omega": 0.5,
+   "delta": 0.1,
+   "R_mem": 3.2,
+   "sim_mean_m2_T30": 3.083,
+   "meanfield_m2_T30": 3.902,
+   "sim_survival_T30": 0.758
+  },
+  {
+   "tau12": 0.9,
+   "tau23": 0.9,
+   "omega": 0.9,
+   "delta": 0.1,
+   "R_mem": 7.29,
+   "sim_mean_m2_T30": 7.652,
+   "meanfield_m2_T30": 7.841,
+   "sim_survival_T30": 0.968
+  },
+  {
+   "tau12": 0.6,
+   "tau23": 0.6,
+   "omega": 0.6,
+   "delta": 0.3,
+   "R_mem": 0.72,
+   "sim_mean_m2_T30": 0.017,
+   "meanfield_m2_T30": 0.357,
+   "sim_survival_T30": 0.01
+  }
+ ],
+ "survival_gain_by_R": {
+  "[0,1)": {
+   "n": 63,
+   "mean_gain": 0.012,
+   "max_gain": 0.217
+  },
+  "[1,2)": {
+   "n": 45,
+   "mean_gain": 0.094,
+   "max_gain": 0.488
+  },
+  "[2,1000000000.0)": {
+   "n": 48,
+   "mean_gain": 0.546,
+   "max_gain": 0.912
+  }
+ }
+}

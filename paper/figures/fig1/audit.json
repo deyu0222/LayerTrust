@@ -1,0 +1,202 @@
+{
+ "schema": "academic-figure/RenderAudit@2",
+ "figure_id": "rq1_framework",
+ "render_revision": "r1",
+ "image_path": "/home/claude/layertrust/paper/figures/fig_framework.png",
+ "image_sha256": "059dd8e54ba3c9d4279390382593c6553a8e1e7e1c1facfb1ed250e56c4c25da",
+ "spec_sha256": "d61672ed4a1113b4dacb33cb64a802983271b3b911135094498b92ec3dc79acc",
+ "spec_validation": {
+  "status": "pass"
+ },
+ "image_inspection": {
+  "status": "pass",
+  "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+ },
+ "nodes": [
+  {
+   "id": "in_user",
+   "status": "pass",
+   "evidence": "card 'in_user' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "in_assistant",
+   "status": "pass",
+   "evidence": "card 'in_assistant' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "in_tool",
+   "status": "pass",
+   "evidence": "card 'in_tool' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "L0",
+   "status": "pass",
+   "evidence": "card 'L0' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "L1",
+   "status": "pass",
+   "evidence": "card 'L1' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "L2",
+   "status": "pass",
+   "evidence": "card 'L2' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "L3",
+   "status": "pass",
+   "evidence": "card 'L3' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "m_presence",
+   "status": "pass",
+   "evidence": "card 'm_presence' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "m_launder",
+   "status": "pass",
+   "evidence": "card 'm_launder' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "m_answer",
+   "status": "pass",
+   "evidence": "card 'm_answer' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "m_forget",
+   "status": "pass",
+   "evidence": "card 'm_forget' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  },
+  {
+   "id": "m_rmem",
+   "status": "pass",
+   "evidence": "card 'm_rmem' present with its label; inspected the 3200x1800 render at original resolution (r1)"
+  }
+ ],
+ "edges": [
+  {
+   "id": "edge_001",
+   "from": "in_user",
+   "to": "L0",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "in_user -> L0 drawn with arrowhead at L0; no crossings with other edges"
+  },
+  {
+   "id": "edge_002",
+   "from": "in_assistant",
+   "to": "L0",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "in_assistant -> L0 drawn with arrowhead at L0; no crossings with other edges"
+  },
+  {
+   "id": "edge_003",
+   "from": "in_tool",
+   "to": "L0",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "in_tool -> L0 drawn with arrowhead at L0; no crossings with other edges"
+  },
+  {
+   "id": "edge_004",
+   "from": "L0",
+   "to": "L1",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "L0 -> L1 drawn with arrowhead at L1; no crossings with other edges"
+  },
+  {
+   "id": "edge_005",
+   "from": "L1",
+   "to": "L2",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "L1 -> L2 drawn with arrowhead at L2; no crossings with other edges"
+  },
+  {
+   "id": "edge_006",
+   "from": "L2",
+   "to": "L3",
+   "kind": "executed",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "L2 -> L3 drawn with arrowhead at L3; no crossings with other edges"
+  },
+  {
+   "id": "edge_007",
+   "from": "L3",
+   "to": "L1",
+   "kind": "feedback",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "",
+   "status": "pass",
+   "evidence": "L3 -> L1 drawn with arrowhead at L1; no crossings with other edges"
+  },
+  {
+   "id": "edge_008",
+   "from": "L2",
+   "to": "m_answer",
+   "kind": "advisory",
+   "direction": "forward",
+   "line": "unspecified",
+   "label": "one broad link: every layer is probed by all five measurements",
+   "status": "pass",
+   "evidence": "L2 -> m_answer drawn with arrowhead at m_answer; no crossings with other edges"
+  }
+ ],
+ "checks": {
+  "semantic_topology": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  },
+  "visible_text": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  },
+  "background": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  },
+  "layout": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  },
+  "style_fidelity": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  },
+  "accessibility": {
+   "status": "pass",
+   "evidence": "inspected the 3200x1800 render at original resolution (r1)"
+  }
+ },
+ "pass": true,
+ "defects": [],
+ "targeted_edit": null,
+ "semantic_edits_used": 1,
+ "semantic_edits_remaining": 1,
+ "residual_risks": [
+  "empty space above the channel cards in the left zone",
+  "the measurement link is a single zone-level arrow, not per layer (deliberate, see spec routing_notes)"
+ ]
+}

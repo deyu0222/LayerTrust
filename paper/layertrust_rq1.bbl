@@ -1,0 +1,77 @@
+\begin{thebibliography}{11}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Chen et~al.(2024)Chen, Xiang, Xiao, Song, and Li]{chen2024agentpoison}
+Chen, Z., Xiang, Z., Xiao, C., Song, D., and Li, B.
+\newblock {AgentPoison}: Red-teaming {LLM} agents via poisoning memory or
+  knowledge bases.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2024.
+
+\bibitem[Chhikara et~al.(2025)Chhikara, Khant, Aryan, Singh, and
+  Yadav]{chhikara2025mem0}
+Chhikara, P., Khant, D., Aryan, S., Singh, T., and Yadav, D.
+\newblock {Mem0}: Building production-ready {AI} agents with scalable long-term
+  memory.
+\newblock \emph{arXiv preprint arXiv:2504.19413}, 2025.
+
+\bibitem[Greshake et~al.(2023)Greshake, Abdelnabi, Mishra, Endres, Holz, and
+  Fritz]{greshake2023indirect}
+Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., and Fritz, M.
+\newblock Not what you've signed up for: Compromising real-world
+  {LLM}-integrated applications with indirect prompt injection.
+\newblock In \emph{Proceedings of the ACM Workshop on Artificial Intelligence
+  and Security}, 2023.
+
+\bibitem[Kang et~al.(2025)Kang, Ji, Zhao, and Bai]{kang2025memoryos}
+Kang, J., Ji, M., Zhao, Z., and Bai, T.
+\newblock Memory {OS} of {AI} agent.
+\newblock In \emph{Proceedings of the Conference on Empirical Methods in
+  Natural Language Processing}, 2025.
+
+\bibitem[Packer et~al.(2023)Packer, Wooders, Lin, Fang, Patil, Stoica, and
+  Gonzalez]{packer2023memgpt}
+Packer, C., Wooders, S., Lin, K., Fang, V., Patil, S.~G., Stoica, I., and
+  Gonzalez, J.~E.
+\newblock {MemGPT}: Towards {LLMs} as operating systems.
+\newblock \emph{arXiv preprint arXiv:2310.08560}, 2023.
+
+\bibitem[Pan et~al.(2026)Pan, Shao, Ma, Jin, Zhai, Wang, and
+  Yang]{pan2026memform}
+Pan, H., Shao, P., Ma, Y., Jin, Y., Zhai, N., Wang, X., and Yang, X.
+\newblock {MemForm}: Benchmarking memory formation poisoning in {LLM} agents.
+\newblock \emph{arXiv preprint arXiv:2610.14431}, 2026.
+
+\bibitem[Park et~al.(2023)Park, O'Brien, Cai, Morris, Liang, and
+  Bernstein]{park2023generative}
+Park, J.~S., O'Brien, J.~C., Cai, C.~J., Morris, M.~R., Liang, P., and
+  Bernstein, M.~S.
+\newblock Generative agents: Interactive simulacra of human behavior.
+\newblock In \emph{Proceedings of the ACM Symposium on User Interface Software
+  and Technology}, 2023.
+
+\bibitem[Wang \& Chen(2025)Wang and Chen]{wang2025mirix}
+Wang, Y. and Chen, X.
+\newblock {MIRIX}: Multi-agent memory system for {LLM}-based agents.
+\newblock \emph{arXiv preprint arXiv:2507.07957}, 2025.
+
+\bibitem[Wu et~al.(2025)Wu, Wang, Yu, Zhang, Chang, and Yu]{wu2025longmemeval}
+Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W., and Yu, D.
+\newblock {LongMemEval}: Benchmarking chat assistants on long-term interactive
+  memory.
+\newblock In \emph{International Conference on Learning Representations}, 2025.
+
+\bibitem[Xu et~al.(2025)Xu, Liang, Mei, Gao, Tan, and Zhang]{xu2025amem}
+Xu, W., Liang, Z., Mei, K., Gao, H., Tan, J., and Zhang, Y.
+\newblock {A-Mem}: Agentic memory for {LLM} agents.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2025.
+
+\bibitem[Yang et~al.(2025)]{yang2025qwen3}
+Yang, A. et~al.
+\newblock {Qwen3} technical report.
+\newblock \emph{arXiv preprint arXiv:2505.09388}, 2025.
+
+\end{thebibliography}

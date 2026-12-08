@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "layertrust"
+version = "0.1.0"
+description = "LayerTrust: security of layered memory in LLM agents (RQ1: poison propagation)"
+requires-python = ">=3.10"
+dependencies = ["requests", "numpy", "matplotlib", "pandas"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["layertrust"]

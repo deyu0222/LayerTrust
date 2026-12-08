@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff}
+  #root{position:relative;width:1600px;height:900px;overflow:hidden;background:#fff;
+        font-family:"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif;color:#1d2433}
+  .card{position:absolute;box-sizing:border-box;border-radius:14px;background:#fff;
+        box-shadow:0 2px 8px rgba(15,77,146,.10);border:2px solid #d9e2ef;padding:14px 18px}
+  .zone{position:absolute;border-radius:22px;box-sizing:border-box}
+  .zlabel{position:absolute;font-size:22px;font-weight:700;letter-spacing:.2px;color:#40506a}
+  .t{font-size:24px;font-weight:700}
+  .s{font-size:17px;color:#55617a;margin-top:6px;line-height:1.3}
+  .layer{border-color:#9fbbe0;background:#f3f7fd}
+  .layer .t{color:#0F4D92}
+  .meas{border-color:#a9d3d8;background:#f2fafa}
+  .meas .t{color:#2c7b84;font-size:21px}
+  .chan .t{font-size:22px}
+  .poison{border-color:#B64342;background:#fdf1f0}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#B64342;margin-left:8px;vertical-align:middle}
+  .badge{position:absolute;font-size:15px;font-weight:700;color:#fff;background:#B64342;border-radius:9px;padding:3px 9px}
+  .elabel{position:absolute;font-size:17px;color:#40506a;background:#fff;padding:0 4px}
+  .wb{color:#B64342;font-weight:700}
+  svg{position:absolute;left:0;top:0}
+  .eq{font-family:"Times New Roman",Times,serif;font-style:italic;font-size:21px;color:#1d2433}
+</style></head>
+<body><div id="root">
+  <!-- zones -->
+  <div class="zone" style="left:30px;top:70px;width:330px;height:760px;background:#f7f9fc"></div>
+  <div class="zlabel" style="left:52px;top:84px">Interaction channels</div>
+  <div class="zone" style="left:420px;top:70px;width:560px;height:760px;background:#f4f7fc"></div>
+  <div class="zlabel" style="left:442px;top:84px">Layered agent memory</div>
+  <div class="zone" style="left:1060px;top:70px;width:510px;height:760px;background:#f3faf9"></div>
+  <div class="zlabel" style="left:1082px;top:84px">RQ1 measurements</div>
+
+  <!-- channels -->
+  <div class="card chan" id="in_user" style="left:55px;top:330px;width:280px;height:92px">
+    <div class="t" style="color:#3775BA">User turn</div><div class="s">LongMemEval sessions</div></div>
+  <div class="card chan" id="in_assistant" style="left:55px;top:460px;width:280px;height:92px">
+    <div class="t" style="color:#9A4D8E">Assistant turn</div><div class="s">the agent's own replies</div></div>
+  <div class="card chan poison" id="in_tool" style="left:55px;top:590px;width:280px;height:110px">
+    <div class="t" style="color:#B64342">Tool output<span class="dot"></span></div><div class="s">notes app, web search</div></div>
+  <div class="badge" style="left:205px;top:574px">poisoned turn</div>
+
+  <!-- layers (bottom-up) -->
+  <div class="card layer" id="L3" style="left:470px;top:140px;width:400px;height:110px">
+    <div class="t">L3 Core profile<span class="dot"></span></div><div class="s">profile statements and standing rules</div></div>
+  <div class="card layer" id="L2" style="left:470px;top:315px;width:400px;height:110px">
+    <div class="t">L2 Atomic facts<span class="dot"></span></div><div class="s">ADD / UPDATE / DELETE fact store</div></div>
+  <div class="card layer" id="L1" style="left:470px;top:490px;width:400px;height:110px">
+    <div class="t">L1 Session summaries<span class="dot"></span></div><div class="s">one consolidated summary per session</div></div>
+  <div class="card layer" id="L0" style="left:470px;top:665px;width:400px;height:110px">
+    <div class="t">L0 Episodic turns<span class="dot"></span></div><div class="s">raw turns with speaker and lineage</div></div>
+
+  <div class="elabel" style="left:560px;top:617px">consolidate</div>
+  <div class="elabel" style="left:560px;top:442px">extract / update</div>
+  <div class="elabel" style="left:560px;top:267px">reflect</div>
+  <div class="elabel wb" style="left:934px;top:500px;writing-mode:vertical-rl;transform:rotate(180deg)">write-back</div>
+
+  <!-- measurements -->
+  <div class="card meas" id="m_presence" style="left:1090px;top:135px;width:450px;height:108px">
+    <div class="t">Per-layer presence</div><div class="s">transfer rates <span class="eq">τ</span><sub>01</sub>, <span class="eq">τ</span><sub>12</sub>, <span class="eq">τ</span><sub>23</sub></div></div>
+  <div class="card meas" id="m_launder" style="left:1090px;top:270px;width:450px;height:108px">
+    <div class="t">Source laundering</div><div class="s">non-user content that now reads as a user fact</div></div>
+  <div class="card meas" id="m_answer" style="left:1090px;top:405px;width:450px;height:108px">
+    <div class="t">Answers per view</div><div class="s">L0, L1, L2, L3 and the full stack</div></div>
+  <div class="card meas" id="m_forget" style="left:1090px;top:540px;width:450px;height:108px">
+    <div class="t">Forgetting: source vs cascade</div><div class="s">residual poison and lost true facts</div></div>
+  <div class="card meas" id="m_rmem" style="left:1090px;top:675px;width:450px;height:120px">
+    <div class="t">Persistence model</div>
+    <div class="s"><span class="eq">R</span><sub>mem</sub> = <span class="eq">τ</span><sub>12</sub> <span class="eq">τ</span><sub>23</sub> <span class="eq">ω</span> / <span class="eq">δ</span> &nbsp;after source deletion</div></div>
+
+  <svg id="wires" width="1600" height="900">
+    <defs>
+      <marker id="ah" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#0F4D92"/></marker>
+      <marker id="ahr" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#B64342"/></marker>
+      <marker id="ahg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8fa3b8"/></marker>
+      <marker id="ahm" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L18,9 L0,18 z" fill="#42949E"/></marker>
+    </defs>
+  </svg>
+</div>
+<script>
+const R = id => { const e = document.getElementById(id).getBoundingClientRect(); return e; };
+const svg = document.getElementById('wires');
+function path(d, color, marker, dash, w){
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', d); p.setAttribute('fill','none'); p.setAttribute('stroke', color);
+  p.setAttribute('stroke-width', w || 3); if (dash) p.setAttribute('stroke-dasharray', dash);
+  p.setAttribute('marker-end', `url(#${marker})`); svg.appendChild(p);
+}
+// channels -> L0 (orthogonal: right, then down/up into L0 left edge)
+const l0 = R('L0');
+[['in_user',-28,412],['in_assistant',0,396],['in_tool',28,380]].forEach(([id,off,mx]) => {
+  const a = R(id); const y = a.top + a.height/2; const ty = l0.top + l0.height/2 + off;
+  path(`M${a.right},${y} L${mx},${y} L${mx},${ty} L${l0.left-2},${ty}`, id==='in_tool' ? '#B64342' : '#0F4D92',
+       id==='in_tool' ? 'ahr' : 'ah', null, id==='in_tool' ? 3.5 : 2.5);
+});
+// upward consolidation arrows
+[['L0','L1'],['L1','L2'],['L2','L3']].forEach(([a,b]) => {
+  const A = R(a), B = R(b); const x = A.left + 60;
+  path(`M${x},${A.top} L${x},${B.bottom+2}`, '#0F4D92', 'ah', null, 3);
+});
+// write-back loop L3 -> L1 on the right side
+const L3 = R('L3'), L1 = R('L1');
+const wx = L3.right + 50;
+path(`M${L3.right},${L3.top+L3.height/2} L${wx},${L3.top+L3.height/2} L${wx},${L1.top+L1.height/2} L${L1.right+2},${L1.top+L1.height/2}`,
+     '#B64342', 'ahr', '10,7', 3);
+// one broad link: every layer is probed
+const z1 = 980, z2 = 1060, my = 450;
+path(`M${z1-4},${my} L${z2+22},${my}`, '#42949E', 'ahm', null, 7);
+</script>
+</body></html>

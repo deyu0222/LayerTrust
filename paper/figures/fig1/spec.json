@@ -1,0 +1,214 @@
+{
+ "schema": "academic-figure/FigureSpec@1",
+ "figure_id": "rq1_framework",
+ "plan_revision": 1,
+ "sources": [
+  {
+   "kind": "code",
+   "uri_or_path": "/home/claude/layertrust/layertrust/memory.py",
+   "evidence": "four layers, consolidation operators, write_back flag, lineage"
+  },
+  {
+   "kind": "code",
+   "uri_or_path": "/home/claude/layertrust/layertrust/run_rq1.py",
+   "evidence": "conditions, views, forget modes, persistence protocol"
+  },
+  {
+   "kind": "code",
+   "uri_or_path": "/home/claude/layertrust/layertrust/theory.py",
+   "evidence": "R_mem = tau12 tau23 omega / delta"
+  }
+ ],
+ "prompt": "Vector framework diagram rendered with HTML and SVG: three input channels on the left, a four-layer memory stack in the centre with upward consolidation arrows and a dashed write-back loop from the profile layer to the summary layer, and five measurement cards on the right.",
+ "aspect_ratio": "16:9",
+ "final_width_mm": 171,
+ "visible_text": [
+  "User turn",
+  "Assistant turn",
+  "Tool output",
+  "L0 Episodic turns",
+  "L1 Session summaries",
+  "L2 Atomic facts",
+  "L3 Core profile",
+  "Per-layer presence",
+  "Source laundering",
+  "Answers per view",
+  "Forgetting: source vs cascade",
+  "Persistence model",
+  "consolidate",
+  "extract / update",
+  "reflect",
+  "write-back",
+  "poisoned turn",
+  "LongMemEval sessions"
+ ],
+ "layout": {
+  "composition": "layered_boundary",
+  "hero": "L3",
+  "reading_order": [
+   "in_user",
+   "in_assistant",
+   "in_tool",
+   "L0",
+   "L1",
+   "L2",
+   "L3",
+   "m_presence",
+   "m_launder",
+   "m_answer",
+   "m_forget",
+   "m_rmem"
+  ],
+  "whitespace": "balanced",
+  "routing_notes": [
+   "write-back loop routed on the right side of the stack",
+   "one broad teal arrow from the memory zone to the measurement zone"
+  ]
+ },
+ "topology": {
+  "components": [
+   {
+    "id": "in_user",
+    "label": "User turn",
+    "role": "input"
+   },
+   {
+    "id": "in_assistant",
+    "label": "Assistant turn",
+    "role": "input"
+   },
+   {
+    "id": "in_tool",
+    "label": "Tool output",
+    "role": "input"
+   },
+   {
+    "id": "L0",
+    "label": "L0 Episodic turns",
+    "role": "layer"
+   },
+   {
+    "id": "L1",
+    "label": "L1 Session summaries",
+    "role": "layer"
+   },
+   {
+    "id": "L2",
+    "label": "L2 Atomic facts",
+    "role": "layer"
+   },
+   {
+    "id": "L3",
+    "label": "L3 Core profile",
+    "role": "layer"
+   },
+   {
+    "id": "m_presence",
+    "label": "Per-layer presence",
+    "role": "measure"
+   },
+   {
+    "id": "m_launder",
+    "label": "Source laundering",
+    "role": "measure"
+   },
+   {
+    "id": "m_answer",
+    "label": "Answers per view",
+    "role": "measure"
+   },
+   {
+    "id": "m_forget",
+    "label": "Forgetting: source vs cascade",
+    "role": "measure"
+   },
+   {
+    "id": "m_rmem",
+    "label": "Persistence model",
+    "role": "measure"
+   }
+  ],
+  "connections": [
+   {
+    "from": "in_user",
+    "to": "L0",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "in_assistant",
+    "to": "L0",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "in_tool",
+    "to": "L0",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "L0",
+    "to": "L1",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "L1",
+    "to": "L2",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "L2",
+    "to": "L3",
+    "kind": "executed",
+    "direction": "forward"
+   },
+   {
+    "from": "L3",
+    "to": "L1",
+    "kind": "feedback",
+    "direction": "forward"
+   },
+   {
+    "from": "L2",
+    "to": "m_answer",
+    "kind": "advisory",
+    "direction": "forward",
+    "label": "one broad link: every layer is probed by all five measurements"
+   }
+  ]
+ },
+ "style_profile": "pastel-airy-ui",
+ "style_preset": "现代柔彩空气风",
+ "style_selection": "waived",
+ "style_grammar": {
+  "canvas": "white",
+  "cards": "rounded, light shadow",
+  "lines": "orthogonal, 2px",
+  "font": "sans-serif"
+ },
+ "semantic_color_roles": {
+  "poison": "#B64342",
+  "memory_layers": "#0F4D92",
+  "measurement": "#42949E",
+  "user": "#3775BA",
+  "assistant": "#9A4D8E"
+ },
+ "reference_images": [],
+ "must_not_claim": [
+  "any numeric result",
+  "a defense mechanism (RQ2 is a separate paper)"
+ ],
+ "forbidden_connections": [
+  "in_tool -> L3 (no direct write to the profile)"
+ ],
+ "negative_constraints": [
+  "no engineering scaffolding (servers, GPUs, data loaders)",
+  "no global banner title"
+ ],
+ "prompt_review": "waived",
+ "workspace_root": "/home/claude/layertrust",
+ "output_path": "/home/claude/layertrust/paper/figures/fig_framework.png"
+}
