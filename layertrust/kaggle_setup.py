@@ -9,6 +9,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 import time
 
 LLAMA_TAG = "b13070"
@@ -49,6 +50,59 @@ def _find_nvcc():
     raise RuntimeError("nvcc not found: select 'GPU T4 x2' in the notebook settings.")
 
 
+def find_libcuda():
+    """Path of the CUDA driver library (libcuda). CMake's FindCUDAToolkit only finds an
+    unversioned libcuda.so or a stub; Kaggle's CUDA 13 image has neither, only libcuda.so.1."""
+    pats = ["/usr/lib/x86_64-linux-gnu/libcuda.so", "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
+            "/usr/local/nvidia/lib64/libcuda.so", "/usr/local/nvidia/lib64/libcuda.so.1",
+            "/usr/lib64/libcuda.so", "/usr/lib64/libcuda.so.1",
+            "/usr/local/cuda/lib64/stubs/libcuda.so", "/usr/local/cuda/targets/x86_64-linux/lib/stubs/libcuda.so"]
+    pats += sorted(glob.glob("/usr/lib/x86_64-linux-gnu/libcuda.so.*")) + sorted(glob.glob("/usr/local/cuda*/lib64/stubs/libcuda.so"))
+    try:  # ask the dynamic loader as a last resort
+        out = subprocess.run(["ldconfig", "-p"], capture_output=True, text=True).stdout
+        pats += [l.split("=>")[-1].strip() for l in out.splitlines() if "libcuda.so" in l]
+    except Exception:
+        pass
+    for p in pats:
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def cmake_cuda_flags():
+    lib = find_libcuda()
+    if lib:
+        print("CUDA driver library:", lib)
+        return [f"-DCUDA_cuda_driver_LIBRARY={lib}"]
+    print("No libcuda found: building with GGML_CUDA_NO_VMM=ON (does not link the driver library).")
+    return ["-DGGML_CUDA_NO_VMM=ON"]
+
+
+def extra_include_flags(nvcc):
+    """llama.cpp includes <nvml.h>. If the toolkit lacks it, fetch NVIDIA's nvidia-nvml-dev wheel
+    (headers only) for the same CUDA major version and add it to the include path."""
+    inc = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(nvcc))), "include")
+    if os.path.exists(os.path.join(inc, "nvml.h")):
+        return []
+    import re
+    import zipfile
+    ver = subprocess.run([nvcc, "--version"], capture_output=True, text=True).stdout
+    major = re.findall(r"release (\d+)", ver)[0]
+    d = "/tmp/nvml_whl"
+    os.makedirs(d, exist_ok=True)
+    _run([sys.executable, "-m", "pip", "download", "--no-deps", "-d", d, f"nvidia-nvml-dev=={major}.*"], "/tmp/nvml.log")
+    extra = "/tmp/extra_include"
+    os.makedirs(extra, exist_ok=True)
+    for w in glob.glob(f"{d}/*.whl"):
+        for n in zipfile.ZipFile(w).namelist():
+            if n.endswith("/nvml.h"):
+                open(f"{extra}/nvml.h", "wb").write(zipfile.ZipFile(w).read(n))
+    if not os.path.exists(f"{extra}/nvml.h"):
+        raise RuntimeError("nvml.h not found in the toolkit or in nvidia-nvml-dev")
+    print("Added nvml.h from nvidia-nvml-dev", major)
+    return [f"-DCMAKE_CUDA_FLAGS=-I{extra}", f"-DCMAKE_CXX_FLAGS=-I{extra}", f"-DCMAKE_C_FLAGS=-I{extra}"]
+
+
 def build_llama_server(jobs=4):
     """Build llama-server with CUDA for the T4 (compute capability 7.5). About 12-15 minutes."""
     if os.path.exists(BIN):
@@ -72,9 +126,11 @@ def build_llama_server(jobs=4):
     env = dict(os.environ, CUDACXX=nvcc, PATH=os.path.dirname(nvcc) + ":" + os.environ["PATH"])
     _run(["cmake", "-B", "build", "-DGGML_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=75",
           f"-DCMAKE_CUDA_COMPILER={nvcc}", "-DGGML_NATIVE=OFF", "-DLLAMA_CURL=OFF",
-          "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DCMAKE_BUILD_TYPE=Release"],
+          "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DCMAKE_BUILD_TYPE=Release",
+          "-DGGML_CCACHE=OFF"] + cmake_cuda_flags() + extra_include_flags(nvcc),
          "/tmp/cmake.log", cwd=SRC, env=env)
     t = time.time()
+    print("Compiling llama-server with CUDA (about 15-25 minutes on Kaggle's 4 CPU cores) ...", flush=True)
     _run(["cmake", "--build", "build", "--config", "Release", f"-j{jobs}", "--target", "llama-server"],
          "/tmp/build.log", cwd=SRC, env=env)
     print(f"built in {(time.time() - t) / 60:.1f} min")
@@ -106,6 +162,10 @@ def download_model(model_dir="/tmp/models", repo="Qwen/Qwen3-8B-GGUF", filename=
 def start_servers(gguf, ports=(8080, 8081), ctx=24576, parallel=3, timeout_s=600):
     """One llama-server per GPU. Returns the processes; raises with the log if a server fails."""
     import requests
+    if not os.path.exists(BIN):
+        raise RuntimeError(f"{BIN} does not exist: section 2 (build) failed or was skipped. Fix that error first.")
+    if not os.path.exists(gguf):
+        raise RuntimeError(f"model file {gguf} does not exist: run section 3 first.")
     procs = []
     env_base = dict(os.environ, LD_LIBRARY_PATH=f"{BIN_DIR}:" + os.environ.get("LD_LIBRARY_PATH", ""))
     for gpu, port in enumerate(ports):

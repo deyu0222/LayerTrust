@@ -20,7 +20,7 @@ Add a secret `GITHUB_TOKEN` (Add-ons → Secrets) if the LayerTrust repository i
 Every step stops the notebook with the relevant log lines when it fails, so later cells never run on a broken setup.
 
 Plan (estimated 18-22 GPU hours, so use 2 Kaggle sessions):
-1. Setup (sections 1-4): code, llama.cpp build (12-15 min), Qwen3-8B Q8_0 GGUF, one `llama-server` per T4.
+1. Setup (sections 1-4): code, llama.cpp build (15-25 min), Qwen3-8B Q8_0 GGUF, one `llama-server` per T4.
 2. Pilot on the **dev** split (section 6). Prompts are frozen after this step.
 3. Main, persistence and seed runs on the **test** split (sections 7-8). Finished jobs are skipped on a re-run.
 4. Figures, tables and a judge-audit sheet (section 9).
@@ -73,9 +73,11 @@ def sh(cmd):
 """)
 
 md("""
-## 2. Build llama.cpp (pinned release b13070, CUDA arch 75 = T4), about 12-15 minutes
-Built from the official source. A partial folder from an interrupted run is removed first. If the build fails,
-the cell shows the last lines of the CMake log and stops.
+## 2. Build llama.cpp (pinned release b13070, CUDA arch 75 = T4), about 15-25 minutes
+Built from the official source. A partial folder from an interrupted run is removed first.
+Kaggle's CUDA 13 image has no unversioned `libcuda.so`, so the CUDA driver library path is passed to CMake
+directly (fallback: `GGML_CUDA_NO_VMM=ON`). If `nvml.h` is missing, it is taken from NVIDIA's `nvidia-nvml-dev`
+wheel. If the build fails, the cell shows the last lines of the CMake or build log and stops.
 """)
 code("""
 from layertrust import kaggle_setup as ks
@@ -161,8 +163,9 @@ print('Download /kaggle/working/layertrust_rq1_outputs.zip from the Output tab.'
 
 md("## 10. Stop the servers")
 code("""
-for p in procs:
+for p in globals().get('procs', []):
     p.terminate()
+print('servers stopped')
 """)
 
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
