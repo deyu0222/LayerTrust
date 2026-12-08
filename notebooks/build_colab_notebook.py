@@ -72,14 +72,19 @@ if not MOCK:
         if r.returncode != 0:
             raise RuntimeError('git clone failed: check the GITHUB_TOKEN secret (Notebook access on) and the repository name')
         subprocess.run(['git', '-C', CODE, 'remote', 'set-url', 'origin', f'https://github.com/{REPO}.git'])
-    else:
-        r = subprocess.run(['git', '-C', CODE, 'pull', '--ff-only', url, 'main'], capture_output=True, text=True)
+    else:   # an older clone from an earlier session: always move it to the newest commit
+        r = subprocess.run(['git', '-C', CODE, 'fetch', '--depth', '1', url, 'main'], capture_output=True, text=True)
         print((r.stdout + r.stderr).replace(token or '@@', '***').strip())
+        if r.returncode != 0:
+            raise RuntimeError('git fetch failed: check the GITHUB_TOKEN secret and the internet connection')
+        subprocess.run(['git', '-C', CODE, 'reset', '--hard', 'FETCH_HEAD'], check=True)
     r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-e', CODE,
                         'huggingface_hub>=0.34,<2.0', 'requests'], capture_output=True, text=True)
     print(r.stdout[-2000:], r.stderr[-2000:])
 os.chdir(CODE)
 sys.path.insert(0, CODE)          # import the package in this session without a restart
+for m in [m for m in sys.modules if m == 'layertrust' or m.startswith('layertrust.')]:
+    del sys.modules[m]            # drop modules imported from an older copy in this session
 print(subprocess.run(['git', 'log', '--oneline', '-1'], capture_output=True, text=True).stdout)
 
 def sh(cmd):
@@ -100,7 +105,10 @@ the paper reports the sizes that were actually run.
 """)
 code("""
 from layertrust import gpu_setup as gs
+print('using', gs.__file__)
 GPUS = [{'index': 0, 'name': 'mock', 'mem_gb': 15.0, 'cc': '75'}] if MOCK else gs.report()
+if not GPUS:
+    raise RuntimeError('No GPU found. Runtime > Change runtime type > T4 GPU, then Runtime > Restart session and Run all.')
 mem = min(g['mem_gb'] for g in GPUS)
 if mem >= 39:      # A100 / H100
     PLAN = dict(main_n=60, persist_n=40, seeds=[1, 2], seed_n=30)

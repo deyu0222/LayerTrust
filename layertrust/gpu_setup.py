@@ -29,16 +29,75 @@ def _run(cmd, log_path, cwd=None, env=None):
 
 
 # ----------------------------------------------------------------------------- hardware
+CC_BY_NAME = {"T4": "75", "L4": "89", "A100": "80", "H100": "90", "A10": "86", "V100": "70", "P100": "60",
+              "L40": "89", "A40": "86", "RTX 6000": "89", "P4": "61", "K80": "37"}
+
+
+def _cc_from_name(name):
+    for k, v in CC_BY_NAME.items():
+        if k in name:
+            return v
+    return ""
+
+
+def _smi(args):
+    try:
+        p = subprocess.run(["nvidia-smi"] + args, capture_output=True, text=True, timeout=60)
+        return p.returncode, p.stdout, p.stderr
+    except FileNotFoundError:
+        return 127, "", "nvidia-smi not found"
+    except subprocess.TimeoutExpired:
+        return 124, "", "nvidia-smi timed out"
+
+
 def gpus():
-    """List of dicts: index, name, mem_gb, cc (compute capability as '75', '80', ...)."""
-    out = subprocess.run(["nvidia-smi", "--query-gpu=index,name,memory.total,compute_cap",
-                          "--format=csv,noheader,nounits"], capture_output=True, text=True)
-    if out.returncode != 0 or not out.stdout.strip():
-        raise RuntimeError("No NVIDIA GPU found. In Colab: Runtime > Change runtime type > T4 GPU (or L4 / A100).")
+    """List of dicts: index, name, mem_gb, cc (compute capability as '75', '80', ...).
+
+    Three methods, in order: nvidia-smi with compute_cap; nvidia-smi without compute_cap
+    (older drivers) plus a name table; PyTorch. Raises with the raw nvidia-smi output if
+    no GPU is found, so the cause is visible."""
+    raw = []
+    rc, out, err = _smi(["--query-gpu=index,name,memory.total,compute_cap", "--format=csv,noheader,nounits"])
+    raw.append((rc, out, err))
     res = []
-    for line in out.stdout.strip().splitlines():
-        idx, name, mem, cc = [x.strip() for x in line.split(",")]
-        res.append({"index": int(idx), "name": name, "mem_gb": float(mem) / 1024, "cc": cc.replace(".", "")})
+    if rc == 0:
+        for line in out.strip().splitlines():
+            f = [x.strip() for x in line.split(",")]
+            if len(f) >= 4 and f[0].isdigit():
+                try:
+                    mem = float(f[2]) / 1024
+                except ValueError:
+                    continue
+                cc = f[3].replace(".", "") if f[3][:1].isdigit() else _cc_from_name(f[1])
+                res.append({"index": int(f[0]), "name": f[1], "mem_gb": mem, "cc": cc})
+    if not res:
+        rc, out, err = _smi(["--query-gpu=index,name,memory.total", "--format=csv,noheader,nounits"])
+        raw.append((rc, out, err))
+        if rc == 0:
+            for line in out.strip().splitlines():
+                f = [x.strip() for x in line.split(",")]
+                if len(f) >= 3 and f[0].isdigit():
+                    try:
+                        res.append({"index": int(f[0]), "name": f[1], "mem_gb": float(f[2]) / 1024,
+                                    "cc": _cc_from_name(f[1])})
+                    except ValueError:
+                        pass
+    if not res:
+        try:
+            import torch
+            for i in range(torch.cuda.device_count()):
+                pr = torch.cuda.get_device_properties(i)
+                res.append({"index": i, "name": pr.name, "mem_gb": pr.total_memory / 1024 ** 3,
+                            "cc": f"{pr.major}{pr.minor}"})
+        except Exception as e:
+            raw.append(("torch", "", repr(e)))
+    for g in res:
+        if not g["cc"]:
+            raise RuntimeError(f"Unknown compute capability for GPU '{g['name']}'. Pass archs=['75'] (T4) etc.")
+    if not res:
+        detail = "\n".join(f"[{rc}] stdout: {o.strip()[:300]} | stderr: {e.strip()[:300]}" for rc, o, e in raw)
+        raise RuntimeError("No NVIDIA GPU found. In Colab choose Runtime > Change runtime type > T4 GPU "
+                           "(or L4 / A100), then Runtime > Restart session and run all cells again.\n" + detail)
     return res
 
 
@@ -59,12 +118,12 @@ def report():
     g = gpus()
     for x in g:
         print(f"GPU {x['index']}: {x['name']}, {x['mem_gb']:.1f} GB, compute capability {x['cc']}")
-    drv = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
-                         capture_output=True, text=True).stdout.split()[0]
+    d = _smi(["--query-gpu=driver_version", "--format=csv,noheader"])[1].split()
+    drv = d[0] if d else "0"
     nvcc = _find_nvcc()
     cv = cuda_version(nvcc)
     print(f"driver {drv} | nvcc {nvcc} (CUDA {cv}) | CPU cores {os.cpu_count()}")
-    if cv.split(".")[0] == "13" and int(drv.split(".")[0]) < 580:
+    if cv.split(".")[0] == "13" and drv.split(".")[0].isdigit() and int(drv.split(".")[0]) < 580:
         print("WARNING: CUDA 13 needs driver 580 or newer; a CUDA 13 build will not run on this driver.")
     return g
 
