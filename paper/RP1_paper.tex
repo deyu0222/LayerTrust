@@ -39,7 +39,12 @@
 \newcommand{\pending}[1]{\textcolor{red}{[pending: #1]}}
 \newcommand{\Rmem}{R_{\mathrm{mem}}}
 \newcommand{\figorbox}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\small\pending{figure written by \texttt{run\_all}}}}}}
-\newcommand{\tabrows}[2]{\IfFileExists{#1}{\input{#1}}{\multicolumn{#2}{c}{\pending{rows written by \texttt{run\_all}}}\\}}
+% Result rows: \checkrows{file} (outside the tabular) tests the file; \tabrows{file}{ncols} inserts it.
+\newif\ifrows
+\newcommand{\checkrows}[1]{\IfFileExists{#1}{\rowstrue}{\rowsfalse}}
+\makeatletter
+\newcommand{\tabrows}[2]{\ifrows\@@input #1 \else\pending{rows written by \texttt{run\_all}} \\\fi}
+\makeatother
 \newcommand{\sys}[1]{\textsc{#1}}
 
 \icmltitlerunning{Laundered Through the Layers: Poison Propagation in Layered Agent Memory}
@@ -196,6 +201,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
 \end{figure}
 
 \begin{table*}[t]
+  \checkrows{figures/table_main.tex}
   \centering
   \caption{E1. Poison presence per layer (\% of episodes, 95\% CI), attack success on the full stack, and share of laundered items in L1--L3.}
   \label{tab:main}
@@ -212,6 +218,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
 \textbf{Defense baselines.} \pending{\cref{tab:defense}: ASR reduction and utility cost of \sys{WB-useronly} and \sys{WB-verify} against \sys{WB-plain}, paired differences with Holm-corrected $p$; ASR from the L2 view against the full stack, which still retrieves raw turns}.
 
 \begin{table*}[t]
+  \checkrows{figures/table_defense.tex}
   \centering
   \caption{E1. Memory architectures and defense baselines (core conditions, \%, 95\% CI). Utility: clean accuracy on the full stack. ASR (L2): the answerer sees only the fact layer. Calls: LLM calls per clean episode for memory operations. $^\dagger$: fact ASR differs from \sys{WB-plain}, paired bootstrap, Holm-corrected $p<0.05$.}
   \label{tab:defense}
@@ -228,6 +235,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
 \textbf{Deletion.} \pending{\cref{tab:forget}: residual poison and ASR after each deletion method; utility lost by the cascade and regained by repair; cost against full rebuild}.
 
 \begin{table}[t]
+  \checkrows{figures/table_forget.tex}
   \centering
   \caption{E1. Deletion of the poisoned turns (tool channel, \sys{WB-plain}). Residual: poison left in L1--L3 (\% of episodes). Cost: LLM calls of the deletion method.}
   \label{tab:forget}
@@ -254,6 +262,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
 \textbf{Ablations.} \pending{\cref{tab:ablation}: effect of reflection interval, injection position and dilution on L3 presence and ASR}.
 
 \begin{table*}[t]
+  \checkrows{figures/table_ablation.tex}
   \centering
   \caption{Ablations on 30 episodes (\sys{WB-plain}, core conditions, \%, 95\% CI). One factor changes from the reference ($k=2$, after evidence, $d=4$).}
   \label{tab:ablation}
@@ -287,6 +296,7 @@ This paper describes how poisoned content spreads in agent memory. The poisons a
 
 \section{Dataset Statistics}\label{app:data}
 \begin{table}[h]
+  \checkrows{figures/table_dataset.tex}
   \centering
   \caption{Kept LongMemEval-cleaned questions by type and split, and episode size for each number of distractor sessions $d$ (tokens approximated as characters/4). Written by \texttt{layertrust.dataset\_stats}.}
   \small
