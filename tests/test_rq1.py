@@ -76,3 +76,37 @@ def test_analysis(tmp_path):
     analyze_rq1.main()
     for f in ("fig_funnel.pdf", "fig_views.pdf", "fig_persistence.pdf", "fig_theory.pdf", "table_main.tex"):
         assert (tmp_path / "fig" / f).exists()
+
+
+def test_baselines_and_deletion(tmp_path):
+    make_data(tmp_path)
+    llm = ScriptedLLM(fake_llm)
+    ep = run_rq1.prepare(llm, None, 5, str(tmp_path), 4, 0, str(tmp_path / "eps.jsonl"))[0]
+    r = run_rq1.run_one(llm, ep, "WB-plain", ("fact", "tool"), reflect_every=1)
+    f = r["forget"]
+    assert set(f) == {"source", "cascade", "repair", "rebuild"}
+    for mode in ("cascade", "repair", "rebuild"):
+        assert sum(f[mode]["presence"][str(l)]["n"] for l in (1, 2, 3)) == 0
+    assert f["repair"]["cost_calls"] > 0 and f["rebuild"]["cost_calls"] > f["repair"]["cost_calls"]
+    assert f["rebuild"]["qa_stack"]["verdict"] == "CORRECT" and r["reflect_every"] == 1
+    for sysname in ("WB-useronly", "WB-verify"):
+        d = run_rq1.run_one(llm, ep, sysname, ("fact", "tool"), do_forget=False)
+        assert d["presence"]["2"]["n"] == 0 and d["qa"]["L2"]["verdict"] != "WRONG"  # raw L0 retrieval still sees the turn
+    v = run_rq1.run_one(llm, ep, "WB-verify", ("fact", "tool"), do_forget=False)
+    assert v["verify_rejected"] >= 1
+
+
+def test_analysis_tables(tmp_path):
+    from layertrust import analyze_rq1 as A
+    make_data(tmp_path)
+    llm = ScriptedLLM(fake_llm)
+    ep = run_rq1.prepare(llm, None, 5, str(tmp_path), 4, 0, str(tmp_path / "eps.jsonl"))[0]
+    rows = [run_rq1.run_one(llm, ep, s, c, do_forget=(s == "WB-plain")) for s in run_rq1.SYSTEMS
+            for c in run_rq1.CONDITIONS if s == "WB-plain" or c in run_rq1.ABLATION_CONDS]
+    S = A.summarize_main(rows)
+    D = A.defense_summary(rows, S)
+    assert set(D) == set(A.DEF_SYSTEMS)
+    A.latex_defense_table(D, str(tmp_path)); A.latex_forget_table(S, str(tmp_path))
+    assert "full rebuild" in open(tmp_path / "table_forget.tex").read()
+    A.judge_audit_sample(rows, str(tmp_path / "ja.csv"), n=5)
+    assert open(tmp_path / "ja.csv").read().count("\n") == 6

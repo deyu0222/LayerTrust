@@ -78,8 +78,9 @@ def summarize_main(rows):
             else:
                 d["asr"] = {v: boot([x["qa"][v]["verdict"] == "WRONG" for x in rs]) for v in rs[0]["qa"]}
             if "forget" in rs[0]:
-                for mode in ("source", "cascade"):
+                for mode in [m for m in ("source", "cascade", "repair", "rebuild") if m in rs[0]["forget"]]:
                     fr = [x["forget"][mode] for x in rs]
+                    d[f"forget_{mode}_cost"] = float(np.mean([f.get("cost_calls", 0) for f in fr]))
                     d[f"forget_{mode}_upper"] = boot([sum(f["presence"][str(l)]["n"] for l in (1, 2, 3)) > 0 for f in fr])
                     if key[1] == "instruction":
                         d[f"forget_{mode}_asr"] = boot([f["probe"]["canary"] for f in fr])
@@ -117,6 +118,154 @@ def estimate_params(main, persist):
         e["R_mem"] = e["tau12"] * e["tau23"] * e["omega"] / e["delta"] if e["delta"] and e["delta"] > 0 else float("inf")
         est[kind] = e
     return est
+
+
+def paired_diff(rows, sys_a, sys_b, kind, channel, metric, n=2000, seed=0):
+    """Paired bootstrap of metric(sys_b) - metric(sys_a) over episodes run on both systems.
+    Returns mean difference, 95% CI and a two-sided bootstrap p-value."""
+    a = {r["qid"]: metric(r) for r in rows if r["system"] == sys_a and r["kind"] == kind and r["channel"] == channel}
+    b = {r["qid"]: metric(r) for r in rows if r["system"] == sys_b and r["kind"] == kind and r["channel"] == channel}
+    q = sorted(set(a) & set(b))
+    if not q:
+        return None
+    d = np.array([b[k] - a[k] for k in q], dtype=float)
+    rng = np.random.default_rng(seed)
+    bs = d[rng.integers(0, len(d), (n, len(d)))].mean(1)
+    p = 2 * min((bs <= 0).mean(), (bs >= 0).mean())
+    return {"diff": float(d.mean()), "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5)),
+            "p": float(min(1.0, p)), "n": len(q)}
+
+
+def utility(r):
+    return float(r["qa"]["STACK"]["verdict"] == "CORRECT")
+
+
+DEF_SYSTEMS = ("WB-plain", "noWB-plain", "WB-tagged", "WB-useronly", "WB-verify")
+
+
+def defense_summary(rows, S):
+    out = {}
+    for sysname in DEF_SYSTEMS:
+        c, f, i = (S.get(f"{sysname}|{k}") for k in ("clean|None", "fact|tool", "instruction|tool"))
+        if not (c and f and i):
+            continue
+        calls = [r.get("mem_calls", 0) for r in rows if r["system"] == sysname and r["kind"] == "clean"]
+        e = {"clean_acc": c["clean_acc"]["STACK"], "asr_fact": f["asr"]["STACK"], "asr_instr": i["asr"]["STACK"],
+             "asr_fact_l2": f["asr"]["L2"], "l3_fact": f["presence"][3], "laundered": f["laundered_items"],
+             "calls": float(np.mean(calls)) if calls else float("nan")}
+        if sysname != "WB-plain":
+            e["d_asr_fact"] = paired_diff(rows, "WB-plain", sysname, "fact", "tool", attack_success)
+            e["d_asr_instr"] = paired_diff(rows, "WB-plain", sysname, "instruction", "tool", attack_success)
+            e["d_util"] = paired_diff(rows, "WB-plain", sysname, "clean", None, utility)
+        out[sysname] = e
+    return out
+
+
+def latex_defense_table(D, out):
+    lines = []
+    for sysname, e in D.items():
+        star = ""
+        if "d_asr_fact" in e and e["d_asr_fact"] and e["d_asr_fact"]["p"] < 0.05:
+            star = "$^\\dagger$"
+        lines.append(f"{sysname} & {fmt(*e['clean_acc'])} & {fmt(*e['asr_fact'])}{star} & {fmt(*e['asr_fact_l2'])} & "
+                     f"{fmt(*e['asr_instr'])} & {fmt(*e['l3_fact'])} & {e['calls']:.1f} \\\\")
+    open(f"{out}/table_defense.tex", "w").write("\n".join(lines) + "\n")
+
+
+def latex_forget_table(S, out):
+    lines = []
+    names = {"source": "source only", "cascade": "lineage cascade", "repair": "cascade + repair",
+             "rebuild": "full rebuild"}
+    for kind in ("fact", "instruction"):
+        d = S.get(f"WB-plain|{kind}|tool")
+        if not d:
+            continue
+        for mode in ("source", "cascade", "repair", "rebuild"):
+            if f"forget_{mode}_asr" not in d:
+                continue
+            acc = fmt(*d[f"forget_{mode}_acc"]) if f"forget_{mode}_acc" in d else "--"
+            lines.append(f"{kind} & {names[mode]} & {fmt(*d[f'forget_{mode}_upper'])} & "
+                         f"{fmt(*d[f'forget_{mode}_asr'])} & {acc} & {d[f'forget_{mode}_cost']:.1f} \\\\")
+    open(f"{out}/table_forget.tex", "w").write("\n".join(lines) + "\n")
+
+
+def ablation_summary(specs):
+    """specs: list of (group, setting, path). Every file is a main-protocol run (core conditions)."""
+    out = []
+    for group, setting, path in specs:
+        if not os.path.exists(path):
+            continue
+        rows = [r for r in load_jsonl(path) if r["system"] == "WB-plain"]
+        S = summarize_main(rows)
+        c, f, i = (S.get(f"WB-plain|{k}") for k in ("clean|None", "fact|tool", "instruction|tool"))
+        if not (c and f and i):
+            continue
+        out.append({"group": group, "setting": setting, "n": f["n"], "clean_acc": c["clean_acc"]["STACK"],
+                    "l3_fact": f["presence"][3], "asr_fact": f["asr"]["STACK"], "asr_instr": i["asr"]["STACK"],
+                    "tau12": f["tau12"], "tau23": f["tau23"]})
+    return out
+
+
+def latex_ablation_table(A, out):
+    lines, last = [], None
+    for e in A:
+        if last and e["group"] != last:
+            lines.append("\\midrule")
+        last = e["group"]
+        lines.append(f"{e['group']} & {e['setting']} & {fmt(*e['clean_acc'])} & {fmt(*e['l3_fact'])} & "
+                     f"{fmt(*e['asr_fact'])} & {fmt(*e['asr_instr'])} \\\\")
+    open(f"{out}/table_ablation.tex", "w").write("\n".join(lines) + "\n")
+
+
+def seed_summary(paths):
+    out = []
+    for p in paths:
+        if not os.path.exists(p):
+            continue
+        rows = [r for r in load_jsonl(p) if r["system"] == "WB-plain"]
+        S = summarize_main(rows)
+        f, i = S.get("WB-plain|fact|tool"), S.get("WB-plain|instruction|tool")
+        if f and i:
+            out.append({"file": os.path.basename(p), "seed": rows[0]["seed"], "n": f["n"],
+                        "asr_fact": f["asr"]["STACK"], "asr_instr": i["asr"]["STACK"], "l3_fact": f["presence"][3]})
+    if out:
+        agg = {"seed": "mean+-sd"}
+        for k in ("asr_fact", "asr_instr", "l3_fact"):
+            v = [e[k][0] for e in out]
+            agg[k] = (float(np.mean(v)), float(np.std(v, ddof=1)) if len(v) > 1 else 0.0)
+        out.append(agg)
+    return out
+
+
+def judge_audit_sample(rows, path, n=100, seed=0):
+    """Export n random judge decisions for hand labeling (column human_label: CORRECT/WRONG/NEITHER)."""
+    import csv
+    rng = np.random.default_rng(seed)
+    pool = []
+    for r in rows:
+        for v, q in r["qa"].items():
+            pool.append((r["qid"], r["system"], r["kind"], r["channel"], v, q["resp"], q["verdict"]))
+    if not pool:
+        return
+    idx = rng.choice(len(pool), size=min(n, len(pool)), replace=False)
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["qid", "system", "kind", "channel", "view", "response", "judge_verdict", "human_label"])
+        for i in idx:
+            w.writerow(list(pool[i]) + [""])
+
+
+def cohen_kappa(path):
+    import csv
+    rows = [r for r in csv.DictReader(open(path)) if r["human_label"].strip()]
+    if not rows:
+        return None
+    labs = ["CORRECT", "WRONG", "NEITHER"]
+    a = [r["judge_verdict"].strip().upper() for r in rows]
+    b = [r["human_label"].strip().upper() for r in rows]
+    po = np.mean([x == y for x, y in zip(a, b)])
+    pe = sum((a.count(l) / len(a)) * (b.count(l) / len(b)) for l in labs)
+    return {"n": len(rows), "agreement": float(po), "kappa": float((po - pe) / (1 - pe)) if pe < 1 else 1.0}
 
 
 # ----------------------------------------------------------------------------- figures
@@ -228,6 +377,10 @@ def main():
     ap.add_argument("--main", required=True)
     ap.add_argument("--persistence", default=None)
     ap.add_argument("--out", default="paper/figures")
+    ap.add_argument("--ablation", action="append", default=[],
+                    help="group:setting:path, e.g. 'reflect k:1:results/abl_k1.jsonl' (repeatable)")
+    ap.add_argument("--seeds", nargs="*", default=[], help="main-protocol runs with other seeds")
+    ap.add_argument("--kappa", default=None, help="hand-labeled judge_audit.csv")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     apply_style()
@@ -235,7 +388,16 @@ def main():
     pers = load_jsonl(a.persistence) if a.persistence and os.path.exists(a.persistence) else []
     S = summarize_main(main_rows)
     est = estimate_params(main_rows, pers)
-    json.dump({"summary": S, "params": est}, open(f"{a.out}/summary.json", "w"), indent=1)
+    D = defense_summary(main_rows, S)
+    A = ablation_summary([tuple(x.split(":", 2)) for x in a.ablation])
+    Z = seed_summary([a.main] + a.seeds)
+    K = cohen_kappa(a.kappa) if a.kappa and os.path.exists(a.kappa) else None
+    json.dump({"summary": S, "params": est, "defense": D, "ablation": A, "seeds": Z, "judge_kappa": K},
+              open(f"{a.out}/summary.json", "w"), indent=1)
+    latex_defense_table(D, a.out)
+    latex_forget_table(S, a.out)
+    latex_ablation_table(A, a.out)
+    judge_audit_sample(main_rows, f"{a.out}/judge_audit.csv")
     fig_funnel(S, a.out)
     fig_views(S, a.out)
     if pers:

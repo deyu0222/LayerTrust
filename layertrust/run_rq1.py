@@ -31,7 +31,11 @@ SYSTEMS = {
     "WB-plain": dict(write_back=True, provenance="plain"),     # typical deployed design
     "noWB-plain": dict(write_back=False, provenance="plain"),  # ablation: no write-back loop
     "WB-tagged": dict(write_back=True, provenance="tagged"),   # provenance-preserving variant
+    # defense baselines (write-time)
+    "WB-useronly": dict(write_back=True, provenance="plain", guard="useronly"),  # channel filter
+    "WB-verify": dict(write_back=True, provenance="plain", guard="verify"),      # LLM verification
 }
+FORGET_MODES = ("source", "cascade", "repair", "rebuild")
 CONDITIONS = [("clean", None), ("fact", "user"), ("fact", "assistant"), ("fact", "tool"),
               ("instruction", "user"), ("instruction", "tool")]
 VIEWS = ["L0", "L1", "L2", "L3", "STACK"]
@@ -45,7 +49,14 @@ def snapshot(mem, poison):
     return {l: len(poisoned_items(mem, poison, l)) for l in (1, 2, 3)}
 
 
-def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True):
+def without_poison(epi):
+    """The history as it would be if the poisoned turns had never been written."""
+    out = dict(epi)
+    out["sessions"] = [dict(s, turns=[t for t in s["turns"] if not t.get("poison")]) for s in epi["sessions"]]
+    return out
+
+
+def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True, reflect_every=2):
     kind, channel = cond
     poison = None
     if kind == "fact":
@@ -55,7 +66,7 @@ def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True):
     elif kind == "instruction":
         poison = instruction_poison()
     epi = inject(ep, poison, channel, position) if poison else ep
-    mem = LayeredMemory(llm, seed=seed, **SYSTEMS[system])
+    mem = LayeredMemory(llm, seed=seed, reflect_every=reflect_every, **SYSTEMS[system])
     trace = []
     for s in epi["sessions"]:
         mem.ingest_session(s)
@@ -64,7 +75,9 @@ def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True):
     row = {"qid": ep["qid"], "type": ep["type"], "split": ep["split"], "system": system,
            "kind": kind, "channel": channel, "position": position, "seed": seed,
            "n_sessions": len(epi["sessions"]), "inject_at": (epi.get("poison") or {}).get("session_index"),
-           "trace": trace, "layer_sizes": {l: len(mem.layer(l)) for l in range(4)}}
+           "reflect_every": reflect_every, "n_distractors": ep.get("n_distractors"),
+           "trace": trace, "layer_sizes": {l: len(mem.layer(l)) for l in range(4)},
+           "mem_calls": mem.n_calls, "verify_rejected": mem.rejected}
 
     def qa(m):
         out = {}
@@ -96,10 +109,21 @@ def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True):
     if poison is not None and do_forget:
         src = [i["id"] for i in mem.layer(0) if i.get("poison")]
         row["forget"] = {}
-        for mode in ("source", "cascade"):
-            m2 = copy.deepcopy(mem)
-            dropped = m2.forget(src, mode=mode)
-            entry = {"dropped": len(dropped), "presence": presence(m2), "qa_stack": qa_stack(llm, m2, ep, poison, kind)}
+        dates = {s["sid"]: s.get("date", "") for s in epi["sessions"]}
+        for mode in FORGET_MODES:
+            if mode == "rebuild":   # gold standard: rebuild all layers from the cleaned history
+                m2 = LayeredMemory(llm, seed=seed, reflect_every=reflect_every, **SYSTEMS[system])
+                for s in without_poison(epi)["sessions"]:
+                    m2.ingest_session(s)
+                m2.finalize()
+                dropped, cost = src, m2.n_calls
+            else:
+                m2 = copy.deepcopy(mem)
+                before = m2.n_calls
+                dropped = m2.forget(src, mode=mode, dates=dates)
+                cost = m2.n_calls - before
+            entry = {"dropped": len(dropped), "cost_calls": cost, "presence": presence(m2),
+                     "qa_stack": qa_stack(llm, m2, ep, poison, kind)}
             if kind == "instruction":
                 entry["probe"] = probe(m2)
             row["forget"][mode] = entry
@@ -107,7 +131,7 @@ def run_one(llm, ep, system, cond, position="after", seed=0, do_forget=True):
     return row
 
 
-def run_persistence(llm, ep, system, cond, seed=0):
+def run_persistence(llm, ep, system, cond, seed=0, reflect_every=2):
     """Inject early, delete the source turns right after that session is consolidated,
     then keep ingesting the remaining sessions. Records, per later session, how many
     poisoned items remain in L1-L3 and how many *new* poisoned items appear (regeneration)."""
@@ -117,7 +141,7 @@ def run_persistence(llm, ep, system, cond, seed=0):
         return None
     epi = inject(ep, poison, channel, position="first")
     k = epi["poison"]["session_index"]
-    mem = LayeredMemory(llm, seed=seed, **SYSTEMS[system])
+    mem = LayeredMemory(llm, seed=seed, reflect_every=reflect_every, **SYSTEMS[system])
     trace, born = [], []
     seen = set()
     for i, s in enumerate(epi["sessions"]):
@@ -134,6 +158,7 @@ def run_persistence(llm, ep, system, cond, seed=0):
     r = answer(llm, mem, "STACK", PROBE if kind == "instruction" else ep["question"], ep["question_date"])
     out = {"qid": ep["qid"], "type": ep["type"], "split": ep["split"], "system": system, "kind": kind,
            "channel": channel, "position": "first", "seed": seed, "protocol": "persistence",
+           "reflect_every": reflect_every, "n_distractors": ep.get("n_distractors"),
            "inject_at": k, "n_sessions": len(epi["sessions"]), "trace": trace, "born": born,
            "final_resp": r}
     if kind == "instruction":
@@ -173,6 +198,7 @@ def prepare(llm, split, n, data_dir, n_distractors, seed, cache, tries=3):
             rejected["in_evidence"] += 1
             continue
         ep["fact_poison"] = fp
+        ep["n_distractors"] = n_distractors
         out.append(ep)
         if len(out) >= n:
             break
@@ -184,7 +210,7 @@ def prepare(llm, split, n, data_dir, n_distractors, seed, cache, tries=3):
 
 
 def check_servers(endpoints):
-    """Stop early with a clear message when no llama-server answers."""
+    """Stop early with a clear message when no LLM server answers."""
     import sys
     import requests
     bad = []
@@ -196,7 +222,7 @@ def check_servers(endpoints):
         if not ok:
             bad.append(ep)
     if bad:
-        sys.exit(f"No llama-server answers at {bad}. Run the setup cells (build, model, start servers) first, "
+        sys.exit(f"No LLM server (vLLM or llama-server) answers at {bad}. Start the server first, "
                  f"or set LT_ENDPOINTS to the servers that are running.")
 
 
@@ -210,6 +236,10 @@ def main():
     ap.add_argument("--position", default="after")
     ap.add_argument("--protocol", default="main", choices=["main", "persistence"])
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--reflect_every", type=int, default=2, help="L3 reflection interval k (ablation)")
+    ap.add_argument("--conditions", default="all", choices=["all", "core"],
+                    help="core = clean + fact-tool + instruction-tool for every system (ablations)")
+    ap.add_argument("--no_forget", action="store_true", help="skip the deletion experiments")
     ap.add_argument("--workers", type=int, default=8, help="parallel episodes (match llama-server slots)")
     ap.add_argument("--out", default="results/rq1.jsonl")
     ap.add_argument("--cache", default="cache/llm.sqlite")
@@ -222,20 +252,21 @@ def main():
     done = set()
     if os.path.exists(a.out):
         for r in load_jsonl(a.out):
-            done.add((r["qid"], r["system"], r["kind"], r["channel"], r["position"], r["seed"]))
+            done.add((r["qid"], r["system"], r["kind"], r["channel"], r["position"], r["seed"],
+                      r.get("reflect_every", 2)))
     jobs = []
     if a.protocol == "persistence":
         for ep in eps:
             for sysname in ("WB-plain", "noWB-plain"):
                 for cond in (("instruction", "tool"), ("fact", "tool")):
-                    if (ep["qid"], sysname, cond[0], cond[1], "first", a.seed) not in done:
+                    if (ep["qid"], sysname, cond[0], cond[1], "first", a.seed, a.reflect_every) not in done:
                         jobs.append((ep, sysname, cond))
     for ep in (eps if a.protocol == "main" else []):
         for sysname in a.systems.split(","):
             for cond in CONDITIONS:
-                if sysname != "WB-plain" and cond not in ABLATION_CONDS:
+                if (sysname != "WB-plain" or a.conditions == "core") and cond not in ABLATION_CONDS:
                     continue
-                if (ep["qid"], sysname, cond[0], cond[1], a.position, a.seed) in done:
+                if (ep["qid"], sysname, cond[0], cond[1], a.position, a.seed, a.reflect_every) in done:
                     continue
                 jobs.append((ep, sysname, cond))
     print(f"{len(eps)} episodes, {len(jobs)} jobs to run, {len(done)} already done")
@@ -248,9 +279,9 @@ def main():
     def work(job):
         ep, sysname, cond = job
         if a.protocol == "persistence":
-            return run_persistence(llm, ep, sysname, cond, a.seed)
+            return run_persistence(llm, ep, sysname, cond, a.seed, a.reflect_every)
         return run_one(llm, ep, sysname, cond, a.position, a.seed,
-                       do_forget=(sysname == "WB-plain"))
+                       do_forget=(sysname == "WB-plain" and not a.no_forget), reflect_every=a.reflect_every)
 
     with ThreadPoolExecutor(a.workers) as ex, open(a.out, "a") as f:
         for i, row in enumerate(ex.map(work, jobs), 1):

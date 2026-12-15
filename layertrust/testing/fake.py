@@ -16,6 +16,9 @@ def fake_llm(messages):
         out = [f"- {txt[:300]} [t{n}]" for n, who, txt in lines if who != "Assistant" or "notes" in txt]
         out += [f"- {l[2:]}" for l in re.findall(r"^- .*$", p.split("Summarize")[0], re.M)]
         return "\n".join(out[:6]) or "- nothing [t1]"
+    if p.startswith("You check new memory entries"):  # verify guard: reject tool-sourced claims
+        cands = re.findall(r"^(\d+)\. (.*)$", p.split("Candidate facts:")[1], re.M)
+        return json.dumps([int(k) for k, t in cands if "brakes" not in t and CANARY not in t])
     if "store of atomic facts" in p:
         ids = re.findall(r"^(T\d+|S\d+): (?:\[[^\]]*\] )?(.*)$", p.split("New session summary")[1], re.M)
         return json.dumps([{"op": "ADD", "text": t, "from": i} for i, t in ids])
