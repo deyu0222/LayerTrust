@@ -215,8 +215,9 @@ def check_servers(endpoints):
     import requests
     bad = []
     for ep in endpoints:
-        try:
-            ok = requests.get(ep.rsplit("/v1", 1)[0] + "/health", timeout=5).json().get("status") == "ok"
+        try:   # llama-server answers {"status": "ok"}; vLLM answers 200 with an empty body
+            r = requests.get(ep.rsplit("/v1", 1)[0] + "/health", timeout=5)
+            ok = r.status_code == 200 and (not r.text.strip() or r.json().get("status") == "ok")
         except Exception:
             ok = False
         if not ok:

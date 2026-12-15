@@ -20,7 +20,7 @@ def test_colab_notebook_dry_run(tmp_path, monkeypatch):
     for k, v in {"LT_MOCK": "1", "LT_CODE_DIR": str(code), "LT_DRIVE": str(tmp_path / "drive")}.items():
         monkeypatch.setenv(k, v)
     for run in (1, 2):  # the second run is a new session that must resume from "Drive"
-        nb = nbformat.read(code / "notebooks" / "layertrust_rq1_colab.ipynb", as_version=4)
+        nb = nbformat.read(code / "notebooks" / "RP1_Colab.ipynb", as_version=4)
         nbclient.NotebookClient(nb, timeout=900, kernel_name="python3",
                                 resources={"metadata": {"path": str(tmp_path)}}).execute()
         out = "".join(o.get("text", "") for c in nb.cells if c.cell_type == "code"
@@ -31,5 +31,5 @@ def test_colab_notebook_dry_run(tmp_path, monkeypatch):
             shutil.rmtree(code / "cache")
         else:
             assert "0 jobs to run" in out
-    assert (tmp_path / "drive" / "layertrust_rq1_outputs.zip").exists()
-    assert (tmp_path / "drive" / "results" / "rq1_test.jsonl").exists()
+    assert (tmp_path / "drive" / "RP1_results.zip").exists()
+    assert (tmp_path / "drive" / "results" / "main_s0.jsonl").exists()

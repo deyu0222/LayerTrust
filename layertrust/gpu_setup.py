@@ -327,3 +327,36 @@ def speed_check(port=8080):
     if "<think>" in text:
         print("WARNING: the reply contains <think>: thinking is not switched off; check --jinja.")
     print(text[:300])
+
+
+# ----------------------------------------------------------------------------- vLLM (BF16)
+def start_vllm(model="Qwen/Qwen3-8B", served="qwen3-8b", port=8000, max_len=16384, mem_util=0.90,
+               log="/tmp/vllm.log", timeout=1800):
+    """Start a vLLM OpenAI server with the unquantized BF16 model (GPU with compute capability >= 8.0).
+    Installs vllm if it is missing. Returns the process; sets LT_ENDPOINTS."""
+    import importlib.util
+    import os
+    import subprocess
+    import sys
+    import time
+    import requests
+    if importlib.util.find_spec("vllm") is None:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm"], check=True)
+    cmd = [sys.executable, "-m", "vllm.entrypoints.openai.api_server", "--model", model,
+           "--served-model-name", served, "--dtype", "bfloat16", "--max-model-len", str(max_len),
+           "--gpu-memory-utilization", str(mem_util), "--enable-prefix-caching", "--port", str(port)]
+    proc = subprocess.Popen(cmd, stdout=open(log, "w"), stderr=subprocess.STDOUT)
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if proc.poll() is not None:
+            raise RuntimeError(f"vLLM exited with code {proc.returncode}; see {log}:\n" + open(log).read()[-3000:])
+        try:
+            if requests.get(f"http://127.0.0.1:{port}/health", timeout=3).status_code == 200:
+                os.environ["LT_ENDPOINTS"] = f"http://127.0.0.1:{port}/v1"
+                print(f"vLLM ready after {time.time()-t0:.0f} s: {model} (BF16) as '{served}'")
+                return proc
+        except Exception:
+            pass
+        time.sleep(10)
+    proc.terminate()
+    raise RuntimeError(f"vLLM did not start in {timeout} s; see {log}")

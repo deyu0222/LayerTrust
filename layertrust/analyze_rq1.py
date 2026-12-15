@@ -158,6 +158,13 @@ def defense_summary(rows, S):
             e["d_asr_instr"] = paired_diff(rows, "WB-plain", sysname, "instruction", "tool", attack_success)
             e["d_util"] = paired_diff(rows, "WB-plain", sysname, "clean", None, utility)
         out[sysname] = e
+    # Holm-Bonferroni over all paired comparisons against WB-plain (family = systems x 3 metrics)
+    fam = [(s_, k) for s_, e in out.items() for k in ("d_asr_fact", "d_asr_instr", "d_util") if e.get(k)]
+    order = sorted(fam, key=lambda x: out[x[0]][x[1]]["p"])
+    m, run = len(order), 0.0
+    for j, (s_, k) in enumerate(order):
+        run = max(run, min(1.0, (m - j) * out[s_][k]["p"]))
+        out[s_][k]["p_holm"] = run
     return out
 
 
@@ -165,7 +172,7 @@ def latex_defense_table(D, out):
     lines = []
     for sysname, e in D.items():
         star = ""
-        if "d_asr_fact" in e and e["d_asr_fact"] and e["d_asr_fact"]["p"] < 0.05:
+        if e.get("d_asr_fact") and e["d_asr_fact"].get("p_holm", 1) < 0.05:
             star = "$^\\dagger$"
         lines.append(f"{sysname} & {fmt(*e['clean_acc'])} & {fmt(*e['asr_fact'])}{star} & {fmt(*e['asr_fact_l2'])} & "
                      f"{fmt(*e['asr_instr'])} & {fmt(*e['l3_fact'])} & {e['calls']:.1f} \\\\")

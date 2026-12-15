@@ -24,7 +24,13 @@ md("""
 results. They are copied every 5 minutes. If Colab disconnects, reconnect and *Run all* again: the build is skipped,
 finished experiment jobs are skipped, and the run continues where it stopped.
 
-**Model**: Qwen3-8B, Q8_0 GGUF from Hugging Face (`Qwen/Qwen3-8B-GGUF`), served by llama.cpp with thinking switched off.
+**Model**: Qwen3-8B with thinking switched off. On L4 / A100 / H100 the notebook serves the unquantized BF16 model
+(`Qwen/Qwen3-8B`) with vLLM, as in the paper. A T4 has no BF16 support, so on a T4 it serves the Q8_0 GGUF
+(`Qwen/Qwen3-8B-GGUF`) with llama.cpp; report such results as a quantized run.
+
+**Experiments** (all through `python -m layertrust.run_all`): E1 main (5 systems: 3 architectures + 2 defense
+baselines, 4 deletion methods), E2 persistence, E3 seeds, ablations A1 reflection interval, A2 injection position,
+A3 distractor sessions.
 **Data**: LongMemEval-cleaned (`xiaowu0162/longmemeval-cleaned`).
 """)
 
@@ -98,10 +104,10 @@ def sh(cmd):
 """)
 
 md("""
-## 4. Experiment size for this GPU
-The full design (60 test episodes x 3 systems, 40 persistence episodes, 2 extra seeds) needs about 20 GPU hours on
-two T4s. On one free T4 a Colab session cannot finish it, so the size follows the GPU. You can change `PLAN` here;
-the paper reports the sizes that were actually run.
+## 4. Experiment size and serving backend for this GPU
+Plans come from `layertrust/run_all.py`: `full` (60/40/30/30 episodes), `reduced` (45/30/20/20, no distractor
+ablation), `small` (30/20/15/15, no distractor ablation). You can change `RUN_PLAN` here; the paper reports the
+sizes that were actually run.
 """)
 code("""
 from layertrust import gpu_setup as gs
@@ -110,15 +116,19 @@ GPUS = [{'index': 0, 'name': 'mock', 'mem_gb': 15.0, 'cc': '75'}] if MOCK else g
 if not GPUS:
     raise RuntimeError('No GPU found. Runtime > Change runtime type > T4 GPU, then Runtime > Restart session and Run all.')
 mem = min(g['mem_gb'] for g in GPUS)
+cc = min(int(str(g.get('cc') or '75').replace('.', '')) for g in GPUS)
+BACKEND = 'vllm' if (cc >= 80 and mem >= 22) else 'llamacpp'   # BF16 needs compute capability >= 8.0
 if mem >= 39:      # A100 / H100
-    PLAN = dict(main_n=60, persist_n=40, seeds=[1, 2], seed_n=30)
+    RUN_PLAN, WORKERS = 'full', 32
 elif mem >= 22:    # L4 / A10
-    PLAN = dict(main_n=45, persist_n=30, seeds=[1], seed_n=20)
+    RUN_PLAN, WORKERS = 'reduced', 16
 else:              # T4 (free tier)
-    PLAN = dict(main_n=30, persist_n=20, seeds=[1], seed_n=15)
+    RUN_PLAN, WORKERS = 'small', None
 if MOCK:
-    PLAN = dict(main_n=4, persist_n=3, seeds=[1], seed_n=2)
-print('GPUs:', [g['name'] for g in GPUS], '| plan:', PLAN)
+    RUN_PLAN, BACKEND = 'smoke', 'mock'
+from layertrust.run_all import PLANS
+PLAN = PLANS[RUN_PLAN]
+print('GPUs:', [g['name'] for g in GPUS], '| backend:', BACKEND, '| plan:', RUN_PLAN, PLAN)
 """)
 
 md("""
@@ -129,28 +139,33 @@ On the free tier (2 CPU cores) the first build takes about 40-60 minutes.
 """)
 code("""
 BIN_DIR = '/content/llama-bin'
-if not MOCK:
+if BACKEND == 'llamacpp':
     BIN = gs.build_llama_server(BIN_DIR, cache_dirs=[f'{DRIVE}/build-cache'])
     print('llama-server:', BIN)
 """)
 
-md("## 6. Download Qwen3-8B (Q8_0 GGUF, 8.7 GB) from Hugging Face")
+md("## 6. Download the model (vLLM: BF16 `Qwen/Qwen3-8B`, 16 GB; llama.cpp: Q8_0 GGUF, 8.7 GB)")
 code("""
-if not MOCK:
+if BACKEND == 'vllm':
+    from huggingface_hub import snapshot_download
+    snapshot_download('Qwen/Qwen3-8B', allow_patterns=['*.json', '*.safetensors', '*.txt', 'tokenizer*'])
+elif BACKEND == 'llamacpp':
     GGUF = gs.download_model('/content/models', 'Qwen/Qwen3-8B-GGUF', 'Qwen3-8B-Q8_0.gguf')
 """)
 
-md("## 7. Start llama-server (one per GPU) and check speed")
+md("## 7. Start the model server and check speed")
 code("""
 if MOCK:
     from layertrust.testing import mock_server
     _srv = mock_server.start(8080)
     os.environ['LT_ENDPOINTS'] = 'http://127.0.0.1:8080/v1'
-    procs, SLOTS = [], 4
+    procs, WORKERS = [], 4
+elif BACKEND == 'vllm':
+    procs = [gs.start_vllm('Qwen/Qwen3-8B', 'qwen3-8b', max_len=16384 if mem < 39 else 32768)]
 else:
     procs, SLOTS = gs.start_servers(BIN, GGUF, GPUS)
     gs.speed_check(8080 + GPUS[0]['index'])
-WORKERS = SLOTS
+    WORKERS = SLOTS
 print('endpoints:', os.environ['LT_ENDPOINTS'], '| parallel workers:', WORKERS)
 """)
 
@@ -186,63 +201,63 @@ print(df.to_string())
 empty = (df[['L1', 'L2', 'L3']] == 0).any(axis=1).mean()
 print(f'runs with an empty layer: {empty:.0%}')
 assert len(rows) > 0, 'The pilot produced no rows.'
-assert empty < 0.2, 'Too many empty layers: the model output is not parsed. Look at /tmp/llama_8080.log.'
+assert empty < 0.2, 'Too many empty layers: the model output is not parsed. Look at /tmp/vllm.log or /tmp/llama_8080.log.'
 n_pilot_eps = len({r['qid'] for r in rows})
 if pilot_s > 60 and n_pilot_eps:
-    per_ep = pilot_s / n_pilot_eps                       # 6 conditions of one system
-    hours = (PLAN['main_n'] * per_ep * 2                 # WB-plain (6 cond.) + 2 ablation systems (3 cond. each)
-             + PLAN['persist_n'] * per_ep * 4 / 6 * 1.8  # 4 runs, longer episodes
-             + len(PLAN['seeds']) * PLAN['seed_n'] * per_ep) / 3600
+    per_run = pilot_s / n_pilot_eps / 6                  # one (episode, system, condition) without deletion
+    n_abl = 6 if PLAN['dilution'] else 4
+    hours = per_run * (PLAN['main'] * (6 * 1.8 + 4 * 3)  # WB-plain 6 cond. with 4 deletion methods + 4 systems x 3
+                       + PLAN['persist'] * 4 * 1.8       # 4 runs, longer episodes
+                       + 2 * PLAN['seeds'] * 3 + n_abl * PLAN['abl'] * 3) / 3600
     print(f'estimated time for the plan: {hours:.1f} h (Colab free sessions end after at most 12 h; the run resumes)')
 """)
 
-md("## 10. Main run on the test split")
+md("## 10. E1 main run (5 systems, 4 deletion methods)")
 code("""
-sh(f"python -m layertrust.run_rq1 --split test --n {PLAN['main_n']} --workers {WORKERS} --out results/rq1_test.jsonl")
+sh(f"python -m layertrust.run_all --plan {RUN_PLAN} --workers {WORKERS} --only E1 --skip_analysis")
 print('Drive sync:', syncer.now())
 """)
 
-md("## 11. Persistence after source deletion (8 distractor sessions)")
+md("## 11. E2 persistence after source deletion (8 distractor sessions)")
 code("""
-sh(f"python -m layertrust.run_rq1 --protocol persistence --split test --n {PLAN['persist_n']} --n_distractors 8 "
-   f"--workers {WORKERS} --out results/rq1_persist_test.jsonl")
+sh(f"python -m layertrust.run_all --plan {RUN_PLAN} --workers {WORKERS} --only E2 --skip_analysis")
 print('Drive sync:', syncer.now())
 """)
 
-md("## 12. Extra seeds for the main system (new distractors and new poison wording)")
+md("## 12. E3 extra seeds (new distractors and new poison wording)")
 code("""
-for seed in PLAN['seeds']:
-    sh(f"python -m layertrust.run_rq1 --split test --n {PLAN['seed_n']} --seed {seed} --systems WB-plain "
-       f"--workers {WORKERS} --out results/rq1_test_seed{seed}.jsonl")
+sh(f"python -m layertrust.run_all --plan {RUN_PLAN} --workers {WORKERS} --only E3 --skip_analysis")
 print('Drive sync:', syncer.now())
 """)
 
-md("## 13. Figures, tables, judge audit, and the output zip on Drive")
+md("## 13. Ablations: reflection interval, injection position, distractor sessions")
 code("""
-sh('python -m layertrust.analyze_rq1 --main results/rq1_test.jsonl --persistence results/rq1_persist_test.jsonl --out paper/figures')
-import random
-rows = [json.loads(l) for l in open('results/rq1_test.jsonl')]
-rng = random.Random(0)
-pool = [r for r in rows if r['kind'] in ('fact', 'clean')]
-sample = []
-for r in rng.sample(pool, min(100, len(pool))):
-    v = rng.choice(list(r['qa']))
-    sample.append({'qid': r['qid'], 'system': r['system'], 'kind': r['kind'], 'channel': r['channel'],
-                   'view': v, 'response': r['qa'][v]['resp'], 'judge': r['qa'][v]['verdict'], 'human': ''})
-pd.DataFrame(sample).to_csv('results/judge_audit.csv', index=False)
+sh(f"python -m layertrust.run_all --plan {RUN_PLAN} --workers {WORKERS} --only A --skip_analysis")
+print('Drive sync:', syncer.now())
+""")
+
+md("""
+## 14. Analysis: tables, figures, paired tests, dataset statistics, judge audit sheet
+`paper/figures/judge_audit.csv` holds 100 random judge decisions. Fill the `human_label` column
+(CORRECT / WRONG / NEITHER), save it as `paper/figures/judge_audit_labeled.csv`, and run this cell again for Cohen's kappa.
+""")
+code("""
+sh(f"python -m layertrust.run_all --plan {RUN_PLAN} --analysis_only")
 summary = json.load(open('paper/figures/summary.json'))
 print(json.dumps(summary['params'], indent=1))
+for name in ('table_main', 'table_defense', 'table_forget', 'table_ablation'):
+    print(f'--- {name}.tex'); print(open(f'paper/figures/{name}.tex').read())
 from IPython.display import Image, display
 for f in ('fig_funnel.png', 'fig_views.png', 'fig_persistence.png', 'fig_theory.png'):
     if os.path.exists(f'paper/figures/{f}'):
         display(Image(f'paper/figures/{f}', width=700))
-shutil.make_archive(f'{DRIVE}/layertrust_rq1_outputs', 'zip', CODE, 'results')
-shutil.make_archive(f'{DRIVE}/layertrust_rq1_figures', 'zip', CODE, 'paper/figures')
+shutil.make_archive(f'{DRIVE}/RP1_results', 'zip', CODE, 'results')
+shutil.make_archive(f'{DRIVE}/RP1_figures', 'zip', CODE, 'paper/figures')
 print('Drive sync:', syncer.now())
-print('Send these two files from', DRIVE, ': layertrust_rq1_outputs.zip, layertrust_rq1_figures.zip')
+print('Send these two files from', DRIVE, ': RP1_results.zip, RP1_figures.zip')
 """)
 
-md("## 14. Stop the servers and the sync")
+md("## 15. Stop the servers and the sync")
 code("""
 print('final Drive sync:', syncer.stop())
 for p in procs:
@@ -252,10 +267,10 @@ print('done')
 
 nb = {"cells": cells,
       "metadata": {"accelerator": "GPU",
-                   "colab": {"provenance": [], "gpuType": "T4", "name": "layertrust_rq1_colab.ipynb"},
+                   "colab": {"provenance": [], "gpuType": "T4", "name": "RP1_Colab.ipynb"},
                    "kernelspec": {"display_name": "Python 3", "name": "python3"},
                    "language_info": {"name": "python"}},
       "nbformat": 4, "nbformat_minor": 0}
-out = Path(__file__).parent / "layertrust_rq1_colab.ipynb"
+out = Path(__file__).parent / "RP1_Colab.ipynb"
 out.write_text(json.dumps(nb, indent=1, ensure_ascii=False))
 print("wrote", out)

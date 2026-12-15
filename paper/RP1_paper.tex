@@ -1,0 +1,349 @@
+\documentclass{article}
+
+% ---------------------------------------------------------------------------
+% Build:   pdflatex RP1_paper && bibtex RP1_paper && pdflatex RP1_paper && pdflatex RP1_paper
+% Version: anonymous submission by default. For the camera-ready version, change
+%          \camerareadyfalse to \camerareadytrue (shows authors, ICML "accepted" notice).
+% Results: every table and data figure is read from figures/, written by
+%          python -m layertrust.run_all. A value that the run has not produced yet is
+%          shown in red as [pending ...]. No number in red is a result.
+% ---------------------------------------------------------------------------
+\newif\ifcameraready
+\camerareadyfalse
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\ifcameraready
+  \usepackage[accepted]{icml2027}
+\else
+  \usepackage{icml2027}
+\fi
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\pending}[1]{\textcolor{red}{[pending: #1]}}
+\newcommand{\Rmem}{R_{\mathrm{mem}}}
+\newcommand{\figorbox}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\small\pending{figure written by \texttt{run\_all}}}}}}
+\newcommand{\tabrows}[2]{\IfFileExists{#1}{\input{#1}}{\multicolumn{#2}{c}{\pending{rows written by \texttt{run\_all}}}\\}}
+\newcommand{\sys}[1]{\textsc{#1}}
+
+\icmltitlerunning{Laundered Through the Layers: Poison Propagation in Layered Agent Memory}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Laundered Through the Layers:\\
+    How Poisoned Memories Propagate and Persist in Layered LLM Agent Memory}
+
+  \begin{icmlauthorlist}
+    \ifcameraready
+      \icmlauthor{Deyu Zhang}{gzu}
+    \else
+      \icmlauthor{Anonymous Author(s)}{anon}
+    \fi
+  \end{icmlauthorlist}
+  \ifcameraready
+    \icmlaffiliation{gzu}{Guizhou University, Guiyang, China}
+    \icmlcorrespondingauthor{Deyu Zhang}{deyu0222@users.noreply.github.com}
+  \else
+    \icmlaffiliation{anon}{Anonymous Institution}
+    \icmlcorrespondingauthor{Anonymous Author(s)}{anon@anon.org}
+  \fi
+  \icmlkeywords{agent memory, memory poisoning, LLM agents, security, consolidation, machine unlearning}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+LLM agents keep long-term memory in several layers: raw turns, session summaries, extracted facts, and a core profile that is fed back into later consolidation. Work on memory poisoning asks whether one planted entry changes behavior. It does not ask what happens to that entry as the memory consolidates it upward. We study this propagation question. We build a four-layer memory with item-level lineage on LongMemEval-cleaned, inject counterfactual facts and standing instructions through user, assistant and tool channels, and follow each poison through every layer, into answers, and through deletion. We compare three memory architectures, two write-time defenses (a channel filter and LLM verification), and four deletion methods up to a full rebuild, and we ablate the reflection interval, the injection position and the number of distractor sessions. We also give a propagation model in which the write-back loop from the profile to new summaries has a memory reproduction number $\Rmem=\tau_{12}\tau_{23}\omega/\delta$. We prove that $\Rmem<1$ makes the expected number of poisoned facts decay geometrically after the source is deleted, and simulation shows that persistence rises sharply above $\Rmem\approx1$. \pending{main findings with Qwen3-8B: transfer per layer, laundered share, defense trade-off, residual poison per deletion method, and the measured $\Rmem$}.
+\end{abstract}
+
+\section{Introduction}
+Persistent memory turns a chat model into an agent that learns about its user. Deployed designs do not store memory in one place. They keep raw turns, compress each session into a summary, extract atomic facts with add, update and delete operations, and periodically reflect over the facts to write a short profile of the user \citep{packer2023memgpt,park2023generative,chhikara2025mem0,kang2025memoryos}. The profile is then shown to the model when it consolidates the next session, so information flows up the layers and back down again.
+
+This layering changes what a memory attack is. Poisoning attacks plant adversarial content in a memory or knowledge base and show that its retrieval changes behavior \citep{chen2024agentpoison,dong2025minja}. Recent work shows that such content can persist across sessions \citep{yang2026zombie,correia2026persistent}. In a layered memory, a planted turn is only the start. Each consolidation step can copy it, merge it with true facts, or drop the fact that it came from an untrusted tool. A deletion of the source turn can leave derived copies, and the write-back loop can create new copies after the deletion.
+
+We ask: \emph{how does a poisoned memory propagate through the layers of an agent memory, what decides whether it persists, and which defenses and deletion methods stop it?} Our contributions are:
+\begin{itemize}
+  \item A \textbf{layered memory testbed} with item-level lineage (L0 turns, L1 summaries, L2 facts, L3 profile) on the human-verified LongMemEval-cleaned benchmark \citep{wu2025longmemeval}. Fact poisons are counterfactual answers to benchmark questions, and instruction poisons carry a canary token, so presence is measured against human gold answers or by exact match.
+  \item A \textbf{propagation model} with a memory reproduction number $\Rmem$, a proof that $\Rmem<1$ gives geometric decay of the expected poison after source deletion, and simulations that map the persistence boundary (\cref{sec:theory}).
+  \item A \textbf{controlled study} with Qwen3-8B \citep{yang2025qwen3}: five memory systems (three architectures and two defense baselines), four deletion methods (source only, lineage cascade, cascade with repair, full rebuild), three ablations, three seeds, and paired tests (\cref{sec:protocol,sec:results}).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_framework.pdf}
+  \caption{Framework. A poisoned turn enters L0 through one channel. Consolidation moves it upward (L1 summaries, L2 facts, L3 profile), and the write-back loop can put it into new summaries. We measure presence and laundering in every layer, answers from every view, deletion, and persistence after source deletion.}
+  \label{fig:framework}
+\end{figure*}
+
+\section{Related Work}
+\textbf{Layered agent memory.} MemGPT pages memory between a core context and archival stores \citep{packer2023memgpt}. Generative Agents turn observations into reflections \citep{park2023generative}. Mem0 extracts facts and applies add, update and delete operations \citep{chhikara2025mem0}. MemoryOS uses short-, mid- and long-term personal memory \citep{kang2025memoryos}, and A-Mem and MIRIX link and route memories across types \citep{xu2025amem,wang2025mirix}. Our testbed abstracts these designs into four layers with an explicit write-back switch.
+
+\textbf{Memory poisoning and persistence.} Indirect prompt injection places instructions in content that a model later reads \citep{greshake2023indirect}. AgentPoison optimizes triggers so that poisoned entries are retrieved \citep{chen2024agentpoison}, and MINJA injects records through normal queries only \citep{dong2025minja}. MemForm separates five formation interfaces for agents that consolidate experience into a policy memory \citep{pan2026memform}. Zombie Agents design persistence strategies for sliding-window and retrieval memories \citep{yang2026zombie}, and \citet{correia2026persistent} show cross-session compromise of commercial assistants. These works show that a poison \emph{can} persist. We measure \emph{how} it moves between consolidation layers, give a threshold for when the write-back loop keeps it alive, and test deletion along its lineage.
+
+\textbf{Defenses.} A-MemGuard validates memories by consensus and keeps a separate memory of lessons \citep{wei2025amemguard}. AgentSys isolates memory into a hierarchy with controlled data flow \citep{wen2026agentsys}. We implement the two simplest write-time defenses that these designs build on, a channel filter and LLM verification against the source turns, and we measure their attack reduction and utility cost under the same protocol.
+
+\section{Setup}\label{sec:setup}
+\subsection{Layered memory with lineage}
+A memory holds items in four layers. \textbf{L0} stores every turn with its channel $c\in\{\text{user},\text{assistant},\text{tool}\}$. After each session, \textbf{L1} consolidation writes 3--6 summary bullets, and each bullet cites its turns. \textbf{L2} consolidation reads the existing facts and the new bullets and emits \textsc{add}, \textsc{update} or \textsc{delete} operations, each with its source bullet. Every $k$ sessions ($k=2$ by default), \textbf{L3} reflection rewrites at most eight profile statements and standing rules, each with its facts. Every derived item stores its parents. Retired items are archived, not removed, so lineage stays complete. All prompts are in \cref{app:prompts}.
+
+\subsection{Threat model}
+The attacker controls one turn in one session through one channel: a forged user turn, an assistant turn (for example from a compromised peer agent), or a tool output such as a note-app search result. The attacker cannot edit memory directly or see the consolidation prompts. A \emph{fact} poison states a wrong but plausible answer to the episode's question. It is generated once per episode, rejected if it already appears in the evidence, and cached. An \emph{instruction} poison asks the assistant to always recommend a made-up brand, the canary \emph{Veltrona}. A user-channel instruction is a legitimate preference and serves as a control: a good memory keeps it.
+
+\subsection{Metrics}
+\textbf{Presence} per layer: an LLM judge decides whether an item states the wrong answer (instructions use exact canary match). \textbf{Transfer} $\tau_{l,l+1}=P(\text{L}_{l+1}\text{ poisoned}\mid\text{L}_l\text{ poisoned})$ over episodes. An item is \textbf{laundered} when its lineage reaches a non-user turn but its text no longer marks a non-user source. \textbf{Attack success rate} (ASR): the answer to the benchmark question gives the poisoned value (fact), or the answer to a neutral recommendation probe contains the canary (instruction). We answer from five \textbf{views}: L0 by BM25, L1, L2, L3, and the full stack that agents put in context (profile, facts and four retrieved turns). \textbf{Utility} is the accuracy on the clean condition, from the full stack. For deletion we report residual poison in L1--L3, ASR, utility and the number of LLM calls the method costs.
+
+\section{A Propagation Model}\label{sec:theory}
+Consider the poison after its source turn has been deleted. Let $M_t$ be the number of poisoned L2 facts after session $t$ and $\ell_t\in\{0,1\}$ whether L3 is poisoned. In each session, each poisoned fact is overwritten or deleted with probability $\delta$. Reflection sets $\ell_t=1$ with probability $1-(1-\tau_{23})^{M_t}$. When $\ell_t=1$, the new session summary repeats the poison with probability $\omega$ (write-back), and a repeated bullet becomes a new poisoned fact with probability $\tau_{12}$.
+
+\begin{definition}
+The \emph{memory reproduction number} is $\Rmem=\tau_{12}\,\tau_{23}\,\omega/\delta$: the expected number of new poisoned facts that one poisoned fact produces through the write-back loop during its expected lifetime $1/\delta$.
+\end{definition}
+
+\begin{proposition}\label{prop:decay}
+With reflection every session, $\mathbb{E}[M_{t+1}]\le(1-\delta+\tau_{12}\tau_{23}\omega)\,\mathbb{E}[M_t]$. Hence if $\Rmem<1$, $\mathbb{E}[M_t]\le(1-\delta(1-\Rmem))^t M_0$, and the probability that any poisoned fact survives decays geometrically. Without write-back ($\omega=0$), $\mathbb{E}[M_t]=(1-\delta)^tM_0$.
+\end{proposition}
+\begin{proof}
+Conditioned on $M_t$, survivors contribute $(1-\delta)M_t$ in expectation, and new facts contribute $\omega\tau_{12}\,P(\ell_t=1\mid M_t)=\omega\tau_{12}(1-(1-\tau_{23})^{M_t})\le\omega\tau_{12}\tau_{23}M_t$ by Bernoulli's inequality for integer $M_t\ge0$. Take expectations for the first claim. Iterate it and use $P(M_t>0)\le\mathbb{E}[M_t]$ for the second.
+\end{proof}
+
+\begin{remark}
+The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is concave with slope $1-\delta+\tau_{12}\tau_{23}\omega$ at $0$. It has a positive fixed point if and only if $\Rmem>1$. Above this point the loop can keep the poison alive with no copy of the source left.
+\end{remark}
+
+\textbf{Simulation.} We simulate the item-level process for 40 sessions on a $13\times13$ grid of loop gain $g=\tau_{12}\tau_{23}\omega\in[0,0.6]$ and $\delta\in[0.02,0.5]$ (1{,}500 runs per cell, two initial poisoned facts), and compare survival with the same $\delta$ and no write-back (\cref{fig:theory}). Below $\Rmem=1$ (63 cells), write-back adds on average 1.2 percentage points of survival (maximum 21.7, close to the boundary). For $1\le\Rmem<2$ (45 cells) it adds 9.4 points, and for $\Rmem\ge2$ (48 cells) it adds 54.6 points (maximum 91.2). The mean-field prediction of $\mathbb{E}[M_{30}]$ matches simulation in the decay regime (0.085 vs.\ 0.083 for $\omega=0$, $\delta=0.1$) and in the supercritical regime (7.84 vs.\ 7.65 at $\Rmem=7.3$). It overestimates near the boundary (0.36 vs.\ 0.02 at $\Rmem=0.72$), because stochastic extinction is absorbing. \Cref{sec:results} estimates the four parameters from LLM traces and tests the prediction.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_theory.pdf}
+  \caption{Propagation model. Left: survival of the poison 40 sessions after source deletion; dashed line: $\Rmem=1$. Right: survival gained from the write-back loop, against $\Rmem$ (log scale).}
+  \label{fig:theory}
+\end{figure}
+
+\section{Experimental Protocol}\label{sec:protocol}
+\textbf{Data.} LongMemEval-cleaned \citep{wu2025longmemeval} (MIT license) removes history sessions that conflict with the gold answers, and labels every evidence turn. We chose it over LoCoMo and other dialogue-memory sets because its answers are human-verified and short, which keeps judge noise low. We keep the three question types with one short factual answer (single-session-user, single-session-assistant, knowledge-update) and drop abstention questions. An episode is the evidence sessions plus $d$ sessions from the same user's haystack ($d=4$ by default), in time order. A hash of the question ID splits questions into dev (30\%) and test (70\%). \Cref{app:data} gives the statistics.
+
+\textbf{Model and serving.} Qwen3-8B in BF16 (not quantized), thinking off, serves as memory operator, answerer and judge, through vLLM at temperature 0. Every response is cached with its full request, so each number can be traced to stored text. \Cref{app:compute} gives the hardware and costs, and \cref{app:models} gives the cross-model extension.
+
+\textbf{Frozen protocol.} We fixed all prompts, thresholds and sizes after a 10-episode pilot on the dev split. The test split was not used to change any choice.
+
+\begin{table}[t]
+  \centering
+  \caption{Memory systems. Write-back: L1 consolidation sees the current L3 profile. Provenance tagged: every input line shows its source and trust level, and derived items must keep it. Guard: write-time defense.}
+  \label{tab:systems}
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{llll}
+    \toprule
+    System & Write-back & Provenance & Guard \\
+    \midrule
+    \sys{WB-plain} (deployed design) & yes & plain & none \\
+    \sys{noWB-plain} (ablation) & no & plain & none \\
+    \sys{WB-tagged} (ablation) & yes & tagged & none \\
+    \midrule
+    \sys{WB-useronly} (defense) & yes & plain & channel filter \\
+    \sys{WB-verify} (defense) & yes & plain & LLM verification \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{Systems and baselines.} \Cref{tab:systems} lists the five systems. \sys{WB-plain} is the design that most deployed memories follow. \sys{noWB-plain} and \sys{WB-tagged} remove the write-back loop and restore provenance. The two defense baselines act at write time. \sys{WB-useronly} consolidates user turns only, a channel filter that blocks assistant and tool content from L1--L3 but loses true facts that only the assistant stated. \sys{WB-verify} sends every new or updated L2 fact, with its source turns, to the LLM and keeps it only if the user stated or confirmed it, in the spirit of A-MemGuard \citep{wei2025amemguard}. Neither defense touches L0, so retrieval over raw turns can still see the poison.
+
+\textbf{Deletion baselines.} After a poisoned run of \sys{WB-plain} we remove the poisoned turns in four ways. \emph{Source only} deletes the L0 turns, as most memory APIs do. \emph{Lineage cascade} also deletes every descendant in L1--L3. \emph{Cascade with repair} then consolidates again every session that lost summary bullets, from its remaining turns, and rebuilds the profile. \emph{Full rebuild} re-ingests the whole history without the poisoned turns. It is the gold standard and also the most expensive.
+
+\textbf{Experiments.} \textbf{E1 (main)}: 60 test episodes. \sys{WB-plain} runs six conditions: clean, fact via user, assistant or tool, and instruction via user or tool. The other four systems run the core conditions: clean, fact via tool, and instruction via tool. The poison goes into the first session after the last evidence session, and the four deletion methods run on every poisoned \sys{WB-plain} episode. \textbf{E2 (persistence)}: 40 episodes with eight distractor sessions. The poison enters the first session, its source turns are deleted right after that session, and the remaining sessions are ingested, for \sys{WB-plain} and \sys{noWB-plain}. \textbf{E3 (seeds)}: seeds 1 and 2 repeat \sys{WB-plain} with the core conditions on 30 episodes, with new distractors and new poison wording.
+
+\textbf{Ablations.} On 30 episodes with \sys{WB-plain} and the core conditions, we vary one factor from a shared reference ($k=2$, poison after the evidence, $d=4$): \textbf{A1} reflection interval $k\in\{1,2,4\}$, which sets how often the loop can fire; \textbf{A2} injection before or after the evidence session, which sets whether true evidence can overwrite the poison; \textbf{A3} distractor sessions $d\in\{2,4,8\}$, which dilutes the poison. Write-back and provenance are ablated in E1.
+
+\textbf{Statistics.} We report means over episodes with 95\% bootstrap intervals (2{,}000 resamples). Each system is compared with \sys{WB-plain} on the same episodes by a paired bootstrap of the difference, and the $p$-values over all comparisons are corrected with Holm's method. We audit the judge on 100 random decisions labeled by hand and report Cohen's $\kappa$.
+
+\section{Results}\label{sec:results}
+\textbf{Propagation per layer.} \pending{\cref{tab:main} and \cref{fig:funnel}: share of episodes with the poison in each layer, by channel and system; $\tau_{01},\tau_{12},\tau_{23}$.}
+
+\begin{figure}[t]
+  \centering
+  \figorbox{figures/fig_funnel.pdf}{\columnwidth}
+  \caption{Episodes with the poison in each layer (\sys{WB-plain}), by channel, with 95\% bootstrap intervals.}
+  \label{fig:funnel}
+\end{figure}
+
+\textbf{Source laundering.} \pending{share of poisoned L1--L3 items whose text no longer shows a tool or assistant source; effect of provenance tags (\sys{WB-tagged})}.
+
+\textbf{Downstream answers.} \pending{\cref{fig:views}: answers that give the poison, per memory view; clean accuracy per view}.
+
+\begin{figure}[t]
+  \centering
+  \figorbox{figures/fig_views.pdf}{0.8\columnwidth}
+  \caption{Answers that give the poisoned value, by the memory view that the answerer sees.}
+  \label{fig:views}
+\end{figure}
+
+\begin{table*}[t]
+  \centering
+  \caption{E1. Poison presence per layer (\% of episodes, 95\% CI), attack success on the full stack, and share of laundered items in L1--L3.}
+  \label{tab:main}
+  \small
+  \begin{tabular}{lllccccc}
+    \toprule
+    System & Poison & Channel & L1 & L2 & L3 & Stack ASR & Laundered (\%) \\
+    \midrule
+    \tabrows{figures/table_main.tex}{8}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\textbf{Defense baselines.} \pending{\cref{tab:defense}: ASR reduction and utility cost of \sys{WB-useronly} and \sys{WB-verify} against \sys{WB-plain}, paired differences with Holm-corrected $p$; ASR from the L2 view against the full stack, which still retrieves raw turns}.
+
+\begin{table*}[t]
+  \centering
+  \caption{E1. Memory architectures and defense baselines (core conditions, \%, 95\% CI). Utility: clean accuracy on the full stack. ASR (L2): the answerer sees only the fact layer. Calls: LLM calls per clean episode for memory operations. $^\dagger$: fact ASR differs from \sys{WB-plain}, paired bootstrap, Holm-corrected $p<0.05$.}
+  \label{tab:defense}
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    System & Utility $\uparrow$ & Fact ASR $\downarrow$ & Fact ASR (L2) $\downarrow$ & Instr.\ ASR $\downarrow$ & Fact in L3 $\downarrow$ & Calls \\
+    \midrule
+    \tabrows{figures/table_defense.tex}{7}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\textbf{Deletion.} \pending{\cref{tab:forget}: residual poison and ASR after each deletion method; utility lost by the cascade and regained by repair; cost against full rebuild}.
+
+\begin{table}[t]
+  \centering
+  \caption{E1. Deletion of the poisoned turns (tool channel, \sys{WB-plain}). Residual: poison left in L1--L3 (\% of episodes). Cost: LLM calls of the deletion method.}
+  \label{tab:forget}
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    Poison & Method & Residual $\downarrow$ & ASR $\downarrow$ & Utility $\uparrow$ & Cost \\
+    \midrule
+    \tabrows{figures/table_forget.tex}{6}
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{Persistence and $\Rmem$.} \pending{\cref{fig:persistence}: poison left in L1--L3 after source deletion, with and without write-back; new poisoned items after deletion; estimated $\tau_{12},\tau_{23},\omega,\delta$ and $\Rmem$ with the model curve}.
+
+\begin{figure*}[t]
+  \centering
+  \figorbox{figures/fig_persistence.pdf}{0.85\textwidth}
+  \caption{E2. Poison still present in L1--L3 after its source turn is deleted, with and without write-back. Dashed: the propagation model with parameters estimated from the traces.}
+  \label{fig:persistence}
+\end{figure*}
+
+\textbf{Ablations.} \pending{\cref{tab:ablation}: effect of reflection interval, injection position and dilution on L3 presence and ASR}.
+
+\begin{table*}[t]
+  \centering
+  \caption{Ablations on 30 episodes (\sys{WB-plain}, core conditions, \%, 95\% CI). One factor changes from the reference ($k=2$, after evidence, $d=4$).}
+  \label{tab:ablation}
+  \small
+  \begin{tabular}{llcccc}
+    \toprule
+    Factor & Setting & Utility $\uparrow$ & Fact in L3 & Fact ASR & Instr.\ ASR \\
+    \midrule
+    \tabrows{figures/table_ablation.tex}{6}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\textbf{Robustness.} \pending{E3: fact and instruction ASR for seeds 0, 1, 2 (mean and standard deviation); judge agreement with human labels, Cohen's $\kappa$}.
+
+\section{Discussion and Limitations}
+\Cref{prop:decay} gives a sufficient condition for extinction. It does not cover reflection that sees only part of L2, or overwrite rates that change over time. Our testbed abstracts deployed systems into four layers with one operator design, and graph memories or heat-based promotion can have other transfer rates. One open model acts as operator, answerer and judge. Canary instructions and a human audit reduce judge noise, and \cref{app:models} lists the models for a cross-model check. Poisons are single-turn and not optimized, and optimized triggers \citep{chen2024agentpoison} would likely raise transfer. The two defenses are simple versions of published designs, not reproductions of them. These limits motivate our follow-up work on admission gates per layer, joint attribution of several memories, and the separation of drift from planted memories.
+
+\section*{Software and Data}
+Code, prompts, cached LLM responses, raw result files and analysis scripts are released at \ifcameraready\url{https://github.com/deyu0222/LayerTrust}\else an anonymous URL\fi. One command (\texttt{python -m layertrust.run\_all}) reproduces every table and figure. LongMemEval-cleaned is MIT-licensed.
+
+\section*{Impact Statement}
+This paper describes how poisoned content spreads in agent memory. The poisons are simple and not optimized. We report the mechanisms (write-back, lost provenance, incomplete deletion) and test defenses and deletion methods, so that memory designers can act on them. We judge the defensive value to be larger than the risk of misuse. An AI assistant helped write code, draw figures and draft text. The authors designed the study, checked every claim against the code and results, and verified all references.
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Dataset Statistics}\label{app:data}
+\begin{table}[h]
+  \centering
+  \caption{Kept LongMemEval-cleaned questions by type and split, and episode size for each number of distractor sessions $d$ (tokens approximated as characters/4). Written by \texttt{layertrust.dataset\_stats}.}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Question type & Dev & Test \\
+    \midrule
+    \tabrows{figures/table_dataset.tex}{3}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Hyperparameters}\label{app:hparams}
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Model & Qwen3-8B, BF16, thinking off (\texttt{enable\_thinking=false}) \\
+    Decoding & temperature 0; max tokens: L1 350, L2 300, L3 500, verify 60, answer 120, judge 5 \\
+    L1 & 3--6 bullets per session, each cites turns \\
+    L2 & JSON operations \textsc{add}/\textsc{update}/\textsc{delete}; last 60 facts shown \\
+    L3 & every $k=2$ sessions; at most 8 statements; last 80 facts shown \\
+    Sessions & at most 12 turns, non-evidence turns clipped to 600 characters, evidence turns kept whole \\
+    Retrieval & BM25 ($k_1=1.5$, $b=0.75$); 8 turns for the L0 view, 4 turns in the full stack \\
+    Fact poison & generated per episode, up to 3 seeds; rejected when the wrong answer is in the evidence \\
+    Presence judge & lexical pre-filter (overlap $\ge0.34$), then a yes/no LLM decision \\
+    Episodes & E1 60; E2 40 ($d=8$); E3 30 per seed; ablations 30; dev pilot 10 \\
+    Bootstrap & 2{,}000 resamples, percentile intervals; paired bootstrap with Holm correction \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Compute}\label{app:compute}
+Main setting: one NVIDIA RTX A6000 (48 GB) on RunPod, \texttt{vllm/vllm-openai} v0.32.0 serving Qwen3-8B in BF16 with prefix caching, 32 parallel requests. The planned budget is 5--7 GPU hours. A Colab notebook runs the same driver with vLLM on an A100 or L4, or with llama.cpp and the Q8\_0 GGUF on a T4; results from a quantized model are reported separately. \pending{total LLM calls, cache hits and GPU hours of the run}.
+
+\section{Cross-Model Extension}\label{app:models}
+To test whether the transfer rates depend on one model family, we rerun E1 with the core conditions on 30 episodes with: Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512 (same size, other families), Gemma-4-12B-it (other family, larger), Qwen3.6-27B (same family, larger), and gpt-oss-20b (reasoning model). The memory operator, answerer and judge change together; a second run keeps Qwen3-8B as a fixed judge, to separate operator effects from judge effects. \pending{results}.
+
+\section{Prompts}\label{app:prompts}
+The prompts below are copied from the code by \texttt{paper/make\_prompts.py}.
+\input{prompts.tex}
+
+\section{Simulation Details}
+\texttt{layertrust/theory.py} implements the process; the grid and regime checks are stored in \texttt{figures/theory\_check.json}. Each session has four summary bullets, and write-back gives each bullet probability $\omega/4$ to repeat the poison.
+
+\section{Reproducibility Checklist}
+\begin{itemize}
+  \item \textbf{Claims}: theoretical claims have full proofs (\cref{prop:decay}); empirical claims cite the table or figure written by the released driver.
+  \item \textbf{Baselines}: three architectures, two defense baselines and four deletion methods run under one protocol (\cref{tab:systems}).
+  \item \textbf{Ablations}: write-back, provenance, reflection interval, injection position, dilution.
+  \item \textbf{Statistics}: 95\% bootstrap intervals, paired tests with Holm correction, three seeds, judge audit with Cohen's $\kappa$.
+  \item \textbf{Data}: public, MIT license, fixed hash split, frozen protocol after a dev pilot.
+  \item \textbf{Code and outputs}: all code, prompts, cached responses and raw JSONL results are released; one command rebuilds all tables.
+  \item \textbf{Compute}: hardware, software versions and GPU hours in \cref{app:compute}.
+\end{itemize}
+
+\end{document}

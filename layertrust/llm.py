@@ -24,7 +24,8 @@ class LLM:
         eps = endpoints or os.environ.get("LT_ENDPOINTS", "http://127.0.0.1:8080/v1")
         self.endpoints = [e.strip().rstrip("/") for e in eps.split(",")] if isinstance(eps, str) else eps
         self._rr = itertools.cycle(self.endpoints)
-        self.model = model
+        # LT_MODEL selects the served model name (cross-model runs); it is part of the cache key.
+        self.model = os.environ.get("LT_MODEL", model)
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout

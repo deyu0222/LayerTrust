@@ -22,7 +22,7 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 
 ## 在 Google Colab 上运行（推荐）
 
-1. 打开 `notebooks/layertrust_rq1_colab.ipynb`（Colab：文件 → 打开笔记本 → GitHub，勾选"包括私有仓库"）。
+1. 打开 `notebooks/RP1_Colab.ipynb`（Colab：文件 → 打开笔记本 → GitHub，勾选"包括私有仓库"）。
 2. 运行时 → 更改运行时类型 → 选择 T4 GPU（免费）或 L4 / A100（Colab Pro）。
 3. 在左侧钥匙图标（Secrets）中添加 `GITHUB_TOKEN`，并打开 Notebook access。
 4. 运行时 → 全部运行。

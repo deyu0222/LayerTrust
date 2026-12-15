@@ -74,10 +74,11 @@ def main():
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--only", default=None, help="run only jobs whose name starts with this, e.g. E1 or A")
     ap.add_argument("--skip_analysis", action="store_true")
+    ap.add_argument("--analysis_only", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.results, exist_ok=True)
     py = [sys.executable, "-m"]
-    for name, args in jobs(a.plan, a.results):
+    for name, args in ([] if a.analysis_only else jobs(a.plan, a.results)):
         if a.only and not name.startswith(a.only):
             continue
         print(f"\n=== {name} ===", flush=True)

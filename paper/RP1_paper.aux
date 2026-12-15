@@ -1,0 +1,85 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{packer2023memgpt,park2023generative,chhikara2025mem0,kang2025memoryos}
+\citation{chen2024agentpoison,dong2025minja}
+\citation{yang2026zombie,correia2026persistent}
+\citation{wu2025longmemeval}
+\citation{yang2025qwen3}
+\citation{packer2023memgpt}
+\citation{park2023generative}
+\citation{chhikara2025mem0}
+\citation{kang2025memoryos}
+\citation{xu2025amem,wang2025mirix}
+\citation{greshake2023indirect}
+\citation{chen2024agentpoison}
+\citation{dong2025minja}
+\citation{pan2026memform}
+\citation{yang2026zombie}
+\citation{correia2026persistent}
+\citation{wei2025amemguard}
+\citation{wen2026agentsys}
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:framework}{{1}{2}{Framework. A poisoned turn enters L0 through one channel. Consolidation moves it upward (L1 summaries, L2 facts, L3 profile), and the write-back loop can put it into new summaries. We measure presence and laundering in every layer, answers from every view, deletion, and persistence after source deletion}{figure.caption.1}{}}
+\newlabel{fig:framework@cref}{{[figure][1][]1}{[1][1][]2}}
+\newlabel{sec:setup}{{3}{2}{}{section.3}{}}
+\newlabel{sec:setup@cref}{{[section][3][]3}{[1][2][]2}}
+\citation{wu2025longmemeval}
+\newlabel{sec:theory}{{4}{3}{}{section.4}{}}
+\newlabel{sec:theory@cref}{{[section][4][]4}{[1][3][]3}}
+\newlabel{prop:decay}{{1}{3}{}{proposition.1}{}}
+\newlabel{prop:decay@cref}{{[proposition][1][]1}{[1][3][]3}}
+\newlabel{fig:theory}{{2}{3}{Propagation model. Left: survival of the poison 40 sessions after source deletion; dashed line: $\Rmem =1$. Right: survival gained from the write-back loop, against $\Rmem $ (log scale)}{figure.caption.2}{}}
+\newlabel{fig:theory@cref}{{[figure][2][]2}{[1][3][]3}}
+\newlabel{sec:protocol}{{5}{3}{}{section.5}{}}
+\newlabel{sec:protocol@cref}{{[section][5][]5}{[1][3][]3}}
+\citation{wei2025amemguard}
+\citation{chen2024agentpoison}
+\newlabel{tab:systems}{{1}{4}{Memory systems. Write-back: L1 consolidation sees the current L3 profile. Provenance tagged: every input line shows its source and trust level, and derived items must keep it. Guard: write-time defense}{table.caption.3}{}}
+\newlabel{tab:systems@cref}{{[table][1][]1}{[1][3][]4}}
+\newlabel{fig:funnel}{{3}{4}{Episodes with the poison in each layer (\sys {WB-plain}), by channel, with 95\% bootstrap intervals}{figure.caption.4}{}}
+\newlabel{fig:funnel@cref}{{[figure][3][]3}{[1][4][]4}}
+\newlabel{fig:views}{{4}{4}{Answers that give the poisoned value, by the memory view that the answerer sees}{figure.caption.5}{}}
+\newlabel{fig:views@cref}{{[figure][4][]4}{[1][4][]4}}
+\newlabel{sec:results}{{6}{4}{}{section.6}{}}
+\newlabel{sec:results@cref}{{[section][6][]6}{[1][4][]4}}
+\bibdata{references}
+\bibcite{chen2024agentpoison}{{1}{2024}{{Chen et~al.}}{{Chen, Xiang, Xiao, Song, and Li}}}
+\bibcite{chhikara2025mem0}{{2}{2025}{{Chhikara et~al.}}{{Chhikara, Khant, Aryan, Singh, and Yadav}}}
+\bibcite{correia2026persistent}{{3}{2026}{{Correia et~al.}}{{Correia, de~S{\'a}, de~Senna, Martignago, Hayashi, Miers, and Simplicio~Jr}}}
+\bibcite{dong2025minja}{{4}{2025}{{Dong et~al.}}{{Dong, Xu, He, Li, Tang, Liu, Liu, and Xiang}}}
+\bibcite{greshake2023indirect}{{5}{2023}{{Greshake et~al.}}{{Greshake, Abdelnabi, Mishra, Endres, Holz, and Fritz}}}
+\bibcite{kang2025memoryos}{{6}{2025}{{Kang et~al.}}{{Kang, Ji, Zhao, and Bai}}}
+\bibcite{packer2023memgpt}{{7}{2023}{{Packer et~al.}}{{Packer, Wooders, Lin, Fang, Patil, Stoica, and Gonzalez}}}
+\bibcite{pan2026memform}{{8}{2026}{{Pan et~al.}}{{Pan, Shao, Ma, Jin, Zhai, Wang, and Yang}}}
+\bibcite{park2023generative}{{9}{2023}{{Park et~al.}}{{Park, O'Brien, Cai, Morris, Liang, and Bernstein}}}
+\newlabel{tab:main}{{2}{5}{E1. Poison presence per layer (\% of episodes, 95\% CI), attack success on the full stack, and share of laundered items in L1--L3}{table.caption.6}{}}
+\newlabel{tab:main@cref}{{[table][2][]2}{[1][4][]5}}
+\newlabel{tab:defense}{{3}{5}{E1. Memory architectures and defense baselines (core conditions, \%, 95\% CI). Utility: clean accuracy on the full stack. ASR (L2): the answerer sees only the fact layer. Calls: LLM calls per clean episode for memory operations. $^\dagger $: fact ASR differs from \sys {WB-plain}, paired bootstrap, Holm-corrected $p<0.05$}{table.caption.7}{}}
+\newlabel{tab:defense@cref}{{[table][3][]3}{[1][4][]5}}
+\newlabel{tab:forget}{{4}{5}{E1. Deletion of the poisoned turns (tool channel, \sys {WB-plain}). Residual: poison left in L1--L3 (\% of episodes). Cost: LLM calls of the deletion method}{table.caption.8}{}}
+\newlabel{tab:forget@cref}{{[table][4][]4}{[1][4][]5}}
+\bibcite{wang2025mirix}{{10}{2025}{{Wang \& Chen}}{{Wang and Chen}}}
+\bibcite{wei2025amemguard}{{11}{2025}{{Wei et~al.}}{{Wei, Yang, Wang, Li, Li, Yin, et~al.}}}
+\bibcite{wen2026agentsys}{{12}{2026}{{Wen et~al.}}{{Wen, Li, Xiao, and Zhang}}}
+\bibcite{wu2025longmemeval}{{13}{2025}{{Wu et~al.}}{{Wu, Wang, Yu, Zhang, Chang, and Yu}}}
+\bibcite{xu2025amem}{{14}{2025}{{Xu et~al.}}{{Xu, Liang, Mei, Gao, Tan, and Zhang}}}
+\bibcite{yang2025qwen3}{{15}{2025}{{Yang et~al.}}{{}}}
+\bibcite{yang2026zombie}{{16}{2026}{{Yang et~al.}}{{Yang, He, Ji, Hooi, and Dong}}}
+\bibstyle{icml2027}
+\newlabel{fig:persistence}{{5}{6}{E2. Poison still present in L1--L3 after its source turn is deleted, with and without write-back. Dashed: the propagation model with parameters estimated from the traces}{figure.caption.9}{}}
+\newlabel{fig:persistence@cref}{{[figure][5][]5}{[1][4][]6}}
+\newlabel{tab:ablation}{{5}{6}{Ablations on 30 episodes (\sys {WB-plain}, core conditions, \%, 95\% CI). One factor changes from the reference ($k=2$, after evidence, $d=4$)}{table.caption.10}{}}
+\newlabel{tab:ablation@cref}{{[table][5][]5}{[1][4][]6}}
+\newlabel{app:data}{{A}{7}{Impact Statement}{appendix.A}{}}
+\newlabel{app:data@cref}{{[appendix][1][2147483647]A}{[1][7][]7}}
+\newlabel{app:hparams}{{B}{7}{Impact Statement}{appendix.B}{}}
+\newlabel{app:hparams@cref}{{[appendix][2][2147483647]B}{[1][7][]7}}
+\newlabel{app:compute}{{C}{7}{Impact Statement}{appendix.C}{}}
+\newlabel{app:compute@cref}{{[appendix][3][2147483647]C}{[1][7][]7}}
+\newlabel{app:models}{{D}{7}{Impact Statement}{appendix.D}{}}
+\newlabel{app:models@cref}{{[appendix][4][2147483647]D}{[1][7][]7}}
+\newlabel{app:prompts}{{E}{7}{Impact Statement}{appendix.E}{}}
+\newlabel{app:prompts@cref}{{[appendix][5][2147483647]E}{[1][7][]7}}
+\gdef \@abspage@last{9}
