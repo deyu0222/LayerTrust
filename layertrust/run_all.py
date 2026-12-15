@@ -31,12 +31,17 @@ PLANS = {
     "reduced": dict(main=45, persist=30, seeds=20, abl=20, dilution=False),
     "small": dict(main=30, persist=20, seeds=15, abl=15, dilution=False),
     "smoke": dict(main=3, persist=2, seeds=2, abl=2, dilution=True),
+    # cross-model check: E1 only, 30 episodes, core conditions for all 5 systems, 4 deletion methods
+    "xmodel": dict(main=30, persist=0, seeds=0, abl=0, dilution=False, xmodel=True),
 }
 ALL_SYSTEMS = "WB-plain,noWB-plain,WB-tagged,WB-useronly,WB-verify"
 
 
 def jobs(plan, R):
     p = PLANS[plan]
+    if p.get("xmodel"):
+        return [("E1 cross-model", ["--n", p["main"], "--systems", ALL_SYSTEMS, "--conditions", "core",
+                                    "--out", f"{R}/main_s0.jsonl"])]
     J = [("E1 main", ["--n", p["main"], "--systems", ALL_SYSTEMS, "--out", f"{R}/main_s0.jsonl"]),
          ("E2 persistence", ["--protocol", "persistence", "--n", p["persist"], "--n_distractors", 8,
                              "--out", f"{R}/persist.jsonl"])]
@@ -88,6 +93,11 @@ def main():
     if a.skip_analysis:
         return
     seeds = [f"{a.results}/main_s{s}.jsonl" for s in (1, 2) if os.path.exists(f"{a.results}/main_s{s}.jsonl")]
+    if PLANS[a.plan].get("xmodel"):
+        os.makedirs(a.figures, exist_ok=True)
+        subprocess.run(py + ["layertrust.analyze_rq1", "--main", f"{a.results}/main_s0.jsonl",
+                             "--out", a.figures], check=True)
+        return
     cmd = py + ["layertrust.analyze_rq1", "--main", f"{a.results}/main_s0.jsonl",
                 "--persistence", f"{a.results}/persist.jsonl", "--out", a.figures] + ablation_args(a.results)
     if seeds:

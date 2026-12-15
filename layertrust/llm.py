@@ -48,6 +48,12 @@ class LLM:
             "seed": seed,
             "chat_template_kwargs": {"enable_thinking": self.think},
         }
+        # Reasoning models (gpt-oss): low effort and extra tokens for the hidden reasoning,
+        # so that short answers (judge: 5 tokens) are not cut off before the final channel.
+        effort = os.environ.get("LT_REASONING_EFFORT")
+        if effort:
+            payload["reasoning_effort"] = effort
+            payload["max_tokens"] += int(os.environ.get("LT_REASONING_TOKENS", "1024"))
         k = self._key(payload)
         with self._lock:
             row = self._db.execute("SELECT resp FROM c WHERE k=?", (k,)).fetchone()
