@@ -1,0 +1,7 @@
+requests
+numpy
+matplotlib
+pandas
+huggingface_hub>=0.34,<2.0
+pytest
+# GPU machine only (Linux + NVIDIA, compute capability >= 8.0): pip install vllm

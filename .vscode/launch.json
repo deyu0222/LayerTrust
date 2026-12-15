@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "1. Smoke test (mock model, no GPU)",
+      "type": "debugpy", "request": "launch", "module": "layertrust.run_all",
+      "args": ["--plan", "smoke", "--workers", "4", "--data", "data_mock", "--results", "results_mock", "--figures", "figures_mock"],
+      "env": {"LT_ENDPOINTS": "http://127.0.0.1:8080/v1"},
+      "preLaunchTask": "start mock server", "console": "integratedTerminal"
+    },
+    {
+      "name": "2. Run all experiments (full plan, real model)",
+      "type": "debugpy", "request": "launch", "module": "layertrust.run_all",
+      "args": ["--plan", "full", "--workers", "32"],
+      "env": {"LT_ENDPOINTS": "${input:endpoint}"}, "console": "integratedTerminal"
+    },
+    {
+      "name": "3. One experiment only (E1, E2, E3 or A)",
+      "type": "debugpy", "request": "launch", "module": "layertrust.run_all",
+      "args": ["--plan", "${input:plan}", "--workers", "32", "--only", "${input:only}", "--skip_analysis"],
+      "env": {"LT_ENDPOINTS": "${input:endpoint}"}, "console": "integratedTerminal"
+    },
+    {
+      "name": "4. Analysis only (tables and figures)",
+      "type": "debugpy", "request": "launch", "module": "layertrust.run_all",
+      "args": ["--plan", "${input:plan}", "--analysis_only"], "console": "integratedTerminal"
+    },
+    {
+      "name": "5. Theory simulation figure",
+      "type": "debugpy", "request": "launch", "program": "scripts/theory_figure.py", "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    {"id": "endpoint", "type": "promptString", "description": "OpenAI-compatible endpoint(s), comma separated",
+     "default": "http://127.0.0.1:8000/v1"},
+    {"id": "plan", "type": "pickString", "description": "plan", "options": ["full", "reduced", "small", "smoke"], "default": "full"},
+    {"id": "only", "type": "pickString", "description": "experiment", "options": ["E1", "E2", "E3", "A"], "default": "E1"}
+  ]
+}

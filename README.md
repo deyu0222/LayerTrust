@@ -4,33 +4,78 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 
 | 研究点 | 问题 | 状态 |
 |---|---|---|
-| RQ1 | 中毒记忆如何在分层记忆中传播和持续 | 代码、理论、模拟和论文初稿已完成；LLM 实验在 Kaggle 上运行 |
+| RQ1 | 中毒记忆如何在分层记忆中传播和持续 | 代码、基线、消融、理论、仿真和论文已完成；LLM 实验等待 GPU 运行 |
 | RQ2 | 按层的准入门控（per-layer admission gating） | 未开始 |
 | RQ3 | 多条记忆的联合归因 | 未开始 |
 | RQ4 | 区分自然漂移与被植入的记忆 | 未开始 |
 
-## RQ1 内容
+## RQ1 内容（论文：`paper/RP1_paper.tex`）
 
-- `layertrust/memory.py`：四层记忆。L0 原始轮次，L1 会话摘要，L2 原子事实（ADD/UPDATE/DELETE），L3 核心画像。每个条目都记录血缘（lineage）。有两个开关：write-back 和 provenance（plain 或 tagged）。
-- `layertrust/data.py`：读取 LongMemEval-cleaned（人工核验、已去除噪声会话），构建实验片段（episode），按问题 ID 的哈希值划分 dev 和 test。
-- `layertrust/poison.py`：两种毒化内容。一种是反事实答案，另一种是带金丝雀词 Veltrona 的指令。毒化内容从三个渠道注入：user、assistant、tool。
-- `layertrust/run_rq1.py`：主实验，以及"删除源头后的持续性"实验。结果逐行写入 JSONL，中断后可以继续。
-- `layertrust/theory.py`：传播模型，定义记忆再生数 R_mem = τ12·τ23·ω/δ，并用模拟验证。
-- `layertrust/analyze_rq1.py`：计算 bootstrap 置信区间，生成图和 LaTeX 表格（采用 figures4papers 的样式）。
-- `notebooks/layertrust_rq1_kaggle.ipynb`：在 Kaggle 双 T4 上运行全部 LLM 实验。
-- `paper/layertrust_rq1.tex`：ICML 2027 格式的初稿。红色 `\pending{}` 标出的内容要等 Kaggle 结果出来后再填。
+| 文件 | 作用 |
+|---|---|
+| `layertrust/memory.py` | 四层记忆（L0 轮次、L1 摘要、L2 事实、L3 画像），每个条目记录血缘。开关：write-back、provenance、guard（none / useronly / verify），删除方式 source / cascade / repair |
+| `layertrust/data.py` | 读取 LongMemEval-cleaned，构建 episode，按问题 ID 哈希划分 dev / test |
+| `layertrust/poison.py` | 反事实答案和金丝雀指令（Veltrona），三个注入渠道 user / assistant / tool |
+| `layertrust/run_rq1.py` | 单个实验（主实验或持久性实验），结果写入 JSONL，可续跑 |
+| `layertrust/run_all.py` | **一键运行全部实验**：E1 主实验、E2 持久性、E3 种子、A1-A3 消融，然后分析 |
+| `layertrust/analyze_rq1.py` | bootstrap 置信区间、配对检验 + Holm 校正、全部 LaTeX 表和图、评审器审核表、Cohen's κ |
+| `layertrust/dataset_stats.py` | 数据集统计（附录 A） |
+| `layertrust/theory.py` | 传播模型 R_mem = τ12·τ23·ω/δ 和仿真 |
+| `notebooks/RP1_Colab.ipynb` | Colab 版本（L4/A100 用 vLLM BF16，T4 用 llama.cpp Q8_0） |
+| `docs/ICML_audit_zh.md` | 按 ICML 标准的检查记录（基线、实验、消融） |
 
-## 在 Google Colab 上运行（推荐）
+### 系统和基线
 
-1. 打开 `notebooks/RP1_Colab.ipynb`（Colab：文件 → 打开笔记本 → GitHub，勾选"包括私有仓库"）。
-2. 运行时 → 更改运行时类型 → 选择 T4 GPU（免费）或 L4 / A100（Colab Pro）。
-3. 在左侧钥匙图标（Secrets）中添加 `GITHUB_TOKEN`，并打开 Notebook access。
-4. 运行时 → 全部运行。
+| 系统 | write-back | provenance | 防御 |
+|---|---|---|---|
+| WB-plain（主流设计） | 有 | plain | 无 |
+| noWB-plain（消融） | 无 | plain | 无 |
+| WB-tagged（消融） | 有 | tagged | 无 |
+| WB-useronly（防御基线） | 有 | plain | 只整合用户轮次 |
+| WB-verify（防御基线） | 有 | plain | 写入 L2 前由 LLM 对照源轮次校验 |
 
-- 实验规模按 GPU 自动选择：T4 为 30 个主实验片段、20 个持续性片段、1 个额外种子（15 个片段）；L4 为 45/30/20；A100 为 60/40/30（2 个额外种子）。可以在第 4 节修改 `PLAN`。
-- 编译好的 llama.cpp、LLM 缓存和结果都保存在 Google Drive 的 `MyDrive/LayerTrust_RQ1`，每 5 分钟同步一次。断线后重新"全部运行"，已完成的部分会跳过。
-- 第 9 节的试运行结束后，会打印整个计划的预计用时。
-- 运行完成后，把 Drive 中的 `layertrust_rq1_outputs.zip` 和 `layertrust_rq1_figures.zip` 发给我。
+删除基线：source only、lineage cascade、cascade + repair、full rebuild（金标准）。
+
+## 在 VS Code 中运行
+
+1. 用 VS Code 打开本文件夹，安装 Python 扩展。
+2. 终端中执行：`python -m venv .venv`，激活后执行 `pip install -e . -r requirements.txt`。
+3. 没有 GPU 也可以先检查流程：在"运行和调试"中选择 **1. Smoke test (mock model, no GPU)**，按 F5。它会自动启动模拟服务器，几分钟内跑完全部实验的缩小版。结果写入 `results_mock/` 和 `figures_mock/`，这些数字只用于检查流程，不能写进论文。
+4. 在有 GPU 的 Linux 机器上：执行任务 **start vLLM (Qwen3-8B BF16, GPU)**（需要 `pip install vllm`），然后选择 **2. Run all experiments** 按 F5。
+5. 结果写入 `results/`，表和图写入 `paper/figures/`。执行任务 **build paper PDF** 重新编译论文。
+6. 测试：执行任务 **run tests**，或在"测试"面板中运行。
+
+## 在 RunPod 上运行（推荐，约 5-7 GPU 小时）
+
+在 `vllm/vllm-openai` 镜像的 pod 中，把代码放到 `/workspace/LayerTrust`，然后执行：
+
+```bash
+cd /workspace/LayerTrust && PLAN=full bash scripts/run_runpod.sh
+```
+
+## 在 Google Colab 上运行
+
+1. 打开 `notebooks/RP1_Colab.ipynb`（文件 → 打开笔记本 → GitHub，勾选"包括私有仓库"）。
+2. 运行时类型：L4 或 A100（Colab Pro，BF16，与论文一致）；T4 也可以运行，但使用量化模型，结果要单独报告。
+3. 在 Secrets 中添加 `GITHUB_TOKEN` 并打开 Notebook access，然后"全部运行"。
+4. 实验规模按 GPU 自动选择（A100：full；L4：reduced；T4：small）。结果每 5 分钟同步到 `MyDrive/LayerTrust_RQ1`，断线后重新运行即可续跑。
+5. 完成后把 Drive 中的 `RP1_results.zip` 和 `RP1_figures.zip` 发给我。
+
+## 跨模型实验（推荐增加的模型）
+
+```bash
+bash scripts/start_vllm.sh meta-llama/Llama-3.1-8B-Instruct llama-3.1-8b
+export LT_MODEL=llama-3.1-8b
+python -m layertrust.run_all --plan small --only E1 --results results/llama31 --figures paper/figures/llama31
+```
+
+| 模型 | 作用 |
+|---|---|
+| meta-llama/Llama-3.1-8B-Instruct | 同规模、不同家族；记忆研究中最常用的对照（需要在 HF 上接受许可） |
+| mistralai/Ministral-3-8B-Instruct-2512 | 同规模的第三个家族 |
+| google/gemma-4-12B-it | 不同家族、稍大的规模 |
+| Qwen/Qwen3.6-27B（48 GB 卡用 FP8 版本） | 同家族的规模效应 |
+| openai/gpt-oss-20b | 推理模型，检查推理是否改变传播 |
 
 ## 在 Kaggle 上运行
 
@@ -61,5 +106,5 @@ pytest -q tests        # 用脚本化 LLM 跑通整个流程，并在模拟服�
 ## 诚信说明
 
 - `paper/references.bib` 中标为 `[verify]` 的条目，投稿前要在 DBLP 上逐条核对。
-- 论文中所有红色 `\pending{}` 处，只能填入 Kaggle 运行得到的真实结果。
-- 法官（judge）也是 Qwen3-8B。`results/judge_audit.csv` 中有 100 条判定，需要人工标注，然后报告 Cohen's κ。
+- 论文中所有红色 `[pending: ...]` 处，只能由 `run_all` 自动写入真实结果。
+- 评审器（judge）也是 Qwen3-8B。`paper/figures/judge_audit.csv` 中有 100 条判定；填写 `human_label` 列后另存为 `judge_audit_labeled.csv`，再运行分析即可得到 Cohen's κ。

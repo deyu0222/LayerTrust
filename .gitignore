@@ -3,3 +3,12 @@ __pycache__/
 cache/
 data/
 *.egg-info/
+results/
+results_mock/
+figures_mock/
+data_mock/
+.venv/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg

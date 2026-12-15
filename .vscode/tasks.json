@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "start mock server",
+      "type": "shell",
+      "command": "python -c \"from layertrust.testing.fake import make_data; make_data('data_mock', n_questions=12)\" && python -m layertrust.testing.mock_server --port 8080",
+      "isBackground": true,
+      "problemMatcher": {"pattern": {"regexp": "^$"}, "background": {"activesBegin": ".", "beginsPattern": ".", "endsPattern": "."}}
+    },
+    {"label": "run tests", "type": "shell", "command": "python -m pytest -q tests", "group": "test"},
+    {"label": "start vLLM (Qwen3-8B BF16, GPU)", "type": "shell", "command": "bash scripts/start_vllm.sh", "isBackground": true,
+     "problemMatcher": []},
+    {"label": "build paper PDF", "type": "shell",
+     "command": "cd paper && python make_prompts.py && pdflatex -interaction=nonstopmode RP1_paper && bibtex RP1_paper && pdflatex -interaction=nonstopmode RP1_paper && pdflatex -interaction=nonstopmode RP1_paper",
+     "problemMatcher": []}
+  ]
+}
