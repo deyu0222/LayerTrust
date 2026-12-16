@@ -13,9 +13,12 @@ from collections import defaultdict
 
 import numpy as np
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+try:  # figures are optional: a GPU server can compute statistics without matplotlib (--no_figs)
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt  # noqa: E402
+except ImportError:
+    plt = None
 
 from .data import load_jsonl  # noqa: E402
 
@@ -27,6 +30,8 @@ CH_COLOR = {"user": PALETTE["blue_main"], "assistant": PALETTE["violet"], "tool"
 
 
 def apply_style(font_size=9):
+    if plt is None:
+        return
     plt.rcParams.update({
         "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
         "font.size": font_size, "axes.linewidth": 1.0, "axes.spines.top": False,
