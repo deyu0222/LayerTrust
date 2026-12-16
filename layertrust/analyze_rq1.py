@@ -313,21 +313,38 @@ def fig_views(S, out):
     fig.savefig(f"{out}/fig_views.pdf"); fig.savefig(f"{out}/fig_views.png", dpi=300); plt.close(fig)
 
 
-def fig_persistence(persist, est, out):
-    from .theory import mean_field
-    fig, axes = plt.subplots(1, 2, figsize=(6.75, 2.2))
-    for ax, kind in zip(axes, ("instruction", "fact")):
-        for sysname, col in (("WB-plain", PALETTE["red_strong"]), ("noWB-plain", PALETTE["blue_main"])):
+def persistence_curves(persist):
+    """Share of episodes with poison in L1-L3, h sessions after source deletion (mean, 95% CI),
+    plus the mean number of newly born poisoned items per session."""
+    C = {}
+    for kind in ("instruction", "fact"):
+        for sysname in ("WB-plain", "noWB-plain"):
             rs = [r for r in persist if r["system"] == sysname and r["kind"] == kind]
             if not rs:
                 continue
             H = min(len(r["trace"]) - r["inject_at"] for r in rs)
             surv = np.array([[sum(r["trace"][r["inject_at"] + h][l] for l in ("1", "2", "3")) > 0
                               for h in range(H)] for r in rs], dtype=float)
-            m = surv.mean(0)
+            born = [sum(sum(r["born"][t][l] for l in ("1", "2", "3")) for t in range(r["inject_at"] + 1, len(r["trace"])))
+                    for r in rs]
             ci = [boot(surv[:, h]) for h in range(H)]
-            ax.plot(range(H), m * 100, color=col, lw=1.6, label=sysname)
-            ax.fill_between(range(H), [c[1] * 100 for c in ci], [c[2] * 100 for c in ci], color=col, alpha=0.15)
+            C[f"{sysname}|{kind}"] = {"n": len(rs), "m": surv.mean(0).tolist(), "lo": [c[1] for c in ci],
+                                      "hi": [c[2] for c in ci], "born_mean": float(np.mean(born)),
+                                      "end": boot(surv[:, -1])}
+    return C
+
+
+def fig_persistence(curves, est, out):
+    from .theory import mean_field
+    fig, axes = plt.subplots(1, 2, figsize=(6.75, 2.2))
+    for ax, kind in zip(axes, ("instruction", "fact")):
+        for sysname, col in (("WB-plain", PALETTE["red_strong"]), ("noWB-plain", PALETTE["blue_main"])):
+            c = curves.get(f"{sysname}|{kind}")
+            if not c:
+                continue
+            H = len(c["m"])
+            ax.plot(range(H), np.array(c["m"]) * 100, color=col, lw=1.6, label=sysname)
+            ax.fill_between(range(H), np.array(c["lo"]) * 100, np.array(c["hi"]) * 100, color=col, alpha=0.15)
         e = est.get(kind, {})
         if e and all(np.isfinite([e["tau12"], e["tau23"], e["omega"], e["delta"]])):
             mf = mean_field(1, e["tau12"], e["tau23"], e["omega"], e["delta"], 12)
@@ -388,9 +405,13 @@ def main():
                     help="group:setting:path, e.g. 'reflect k:1:results/abl_k1.jsonl' (repeatable)")
     ap.add_argument("--seeds", nargs="*", default=[], help="main-protocol runs with other seeds")
     ap.add_argument("--kappa", default=None, help="hand-labeled judge_audit.csv")
+    ap.add_argument("--no_figs", action="store_true", help="statistics and tables only (GPU server)")
+    ap.add_argument("--from_summary", default=None, help="rebuild figures and tables from summary.json")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     apply_style()
+    if a.from_summary:
+        return render_from_summary(a.from_summary, a.out)
     main_rows = load_jsonl(a.main)
     pers = load_jsonl(a.persistence) if a.persistence and os.path.exists(a.persistence) else []
     S = summarize_main(main_rows)
@@ -399,19 +420,60 @@ def main():
     A = ablation_summary([tuple(x.split(":", 2)) for x in a.ablation])
     Z = seed_summary([a.main] + a.seeds)
     K = cohen_kappa(a.kappa) if a.kappa and os.path.exists(a.kappa) else None
-    json.dump({"summary": S, "params": est, "defense": D, "ablation": A, "seeds": Z, "judge_kappa": K},
-              open(f"{a.out}/summary.json", "w"), indent=1)
+    curves = persistence_curves(pers) if pers else {}
+    json.dump(_round({"summary": S, "params": est, "defense": D, "ablation": A, "seeds": Z, "judge_kappa": K,
+                      "persistence": curves}), open(f"{a.out}/summary.json", "w"), separators=(",", ":"))
     latex_defense_table(D, a.out)
     latex_forget_table(S, a.out)
     latex_ablation_table(A, a.out)
     judge_audit_sample(main_rows, f"{a.out}/judge_audit.csv")
-    fig_funnel(S, a.out)
-    fig_views(S, a.out)
-    if pers:
-        fig_persistence(pers, est, a.out)
-    fig_theory(a.out)
     latex_main_table(S, a.out)
+    if not a.no_figs:
+        fig_funnel(S, a.out)
+        fig_views(S, a.out)
+        if curves:
+            fig_persistence(curves, est, a.out)
+        fig_theory(a.out)
     print(json.dumps(est, indent=1))
+
+
+def _round(x, nd=4):
+    if isinstance(x, float):
+        return round(x, nd) if np.isfinite(x) else str(x)
+    if isinstance(x, dict):
+        return {str(k): _round(v, nd) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_round(v, nd) for v in x]
+    return x
+
+
+def _unround(x):
+    if isinstance(x, str) and x in ("nan", "inf", "-inf"):
+        return float(x)
+    if isinstance(x, dict):
+        return {k: _unround(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_unround(v) for v in x]
+    return x
+
+
+def render_from_summary(path, out):
+    """Rebuild every table and figure from summary.json (no raw rows needed)."""
+    J = _unround(json.load(open(path)))
+    S = J["summary"]
+    for d in S.values():          # JSON turned the integer layer keys into strings
+        if "presence" in d:
+            d["presence"] = {int(k): v for k, v in d["presence"].items()}
+    latex_main_table(S, out)
+    latex_defense_table(J["defense"], out)
+    latex_forget_table(S, out)
+    latex_ablation_table(J["ablation"], out)
+    fig_funnel(S, out)
+    fig_views(S, out)
+    if J.get("persistence"):
+        fig_persistence(J["persistence"], J["params"], out)
+    fig_theory(out)
+    print("rebuilt tables and figures in", out)
 
 
 if __name__ == "__main__":
