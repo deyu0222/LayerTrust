@@ -336,7 +336,22 @@ This paper describes how poisoned content spreads in agent memory. The poisons a
 Main setting: one NVIDIA RTX A6000 (48 GB) on RunPod, \texttt{vllm/vllm-openai} v0.32.0 serving Qwen3-8B in BF16 with prefix caching, 32 parallel requests. The planned budget is 5--7 GPU hours. A Colab notebook runs the same driver with vLLM on an A100 or L4, or with llama.cpp and the Q8\_0 GGUF on a T4; results from a quantized model are reported separately. \pending{total LLM calls, cache hits and GPU hours of the run}.
 
 \section{Cross-Model Extension}\label{app:models}
-To test whether the transfer rates depend on one model family, we rerun E1 with the core conditions on 30 episodes with: Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512 (same size, other families), Gemma-4-12B-it (other family, larger), Qwen3.6-27B (same family, larger), and gpt-oss-20b (reasoning model). The memory operator, answerer and judge change together; a second run keeps Qwen3-8B as a fixed judge, to separate operator effects from judge effects. \pending{results}.
+To test whether propagation depends on one model family, we rerun E1 with the core conditions on 30 test episodes with five more models, served by vLLM on the same A40: Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512 (same size, other families, BF16), Gemma-4-12B-it (other family, larger, BF16), gpt-oss-20b (reasoning model, native MXFP4, low reasoning effort), and Qwen3.6-27B (same family, larger, FP8 weights). Each model acts as memory operator, answerer and judge. The Qwen3-8B row uses the first 30 E1 episodes, which are the same episodes.
+
+\begin{table}[h]
+  \centering
+  \checkrows{figures/table_xmodel.tex}
+  \caption{Cross-model check (\sys{WB-plain}, tool channel, \%, 95\% CI). Fact ASR (L2): the answerer sees only the fact layer; the last two columns give the same metric for the two defense baselines.}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccccc}
+    \toprule
+    Model & $n$ & Utility $\uparrow$ & Fact in L3 & Instr.\ in L3 & Fact ASR (L2) & \sys{WB-useronly} (L2) & \sys{WB-verify} (L2) \\
+    \midrule
+    \tabrows{figures/table_xmodel.tex}{8}
+    \bottomrule
+  \end{tabular}}
+\end{table}
 
 \section{Prompts}\label{app:prompts}
 The prompts below are copied from the code by \texttt{paper/make\_prompts.py}.

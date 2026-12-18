@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  15 DEC 2026 21:00
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  16 DEC 2026 16:40
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -700,15 +700,15 @@ Underfull \hbox (badness 1057) in paragraph at lines 16--20
 
 [5]) [6
 
-] (./prompts.tex
+] (./figures/table_dataset.tex) (./prompts.tex [7
+
+]
 Overfull \hbox (3.57695pt too wide) in paragraph at lines 11--11
 []\OT1/pcr/m/n/9 (facts, events, preferences, plans, instructions). End each bu
 llet with the turn numbers it[] 
  []
 
-[7
 
-]
 Overfull \hbox (3.57695pt too wide) in paragraph at lines 27--27
 []\OT1/pcr/m/n/9 [{{"op": "ADD", "text": "...", "from": "S4"}}, {{"op": "UPDATE
 ", "id": "F3", "text": "...",[] 
@@ -757,7 +757,7 @@ e answer is the answer to the[]
  []
 
 [8])
-Underfull \hbox (badness 10000) in paragraph at lines 346--347
+Underfull \hbox (badness 10000) in paragraph at lines 361--362
 []\OT1/pcr/m/n/10 layertrust/theory.py \OT1/ptm/m/n/10 (+20) im-ple-ments the p
 ro-cess; the grid and regime checks are stored in
  []
@@ -771,13 +771,13 @@ Package rerunfilecheck Info: File `RP1_paper.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 17846 strings out of 476106
- 294964 string characters out of 5793932
+ 17864 strings out of 476106
+ 295246 string characters out of 5793932
  1954975 words of memory out of 5000000
- 39208 multiletter control sequences out of 15000+600000
- 600318 words of font info for 307 fonts, out of 8000000 for 9000
+ 39211 multiletter control sequences out of 15000+600000
+ 600860 words of font info for 314 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
- 75i,11n,79p,1415b,676s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,79p,1415b,669s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/share
 /texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texliv
@@ -793,10 +793,10 @@ b></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></usr/share
 /texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-
 dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type
 1/urw/times/utmri8a.pfb>
-Output written on RP1_paper.pdf (9 pages, 397718 bytes).
+Output written on RP1_paper.pdf (9 pages, 398837 bytes).
 PDF statistics:
- 468 PDF objects out of 1000 (max. 8388607)
- 277 compressed objects within 3 object streams
- 61 named destinations out of 1000 (max. 500000)
+ 469 PDF objects out of 1000 (max. 8388607)
+ 278 compressed objects within 3 object streams
+ 62 named destinations out of 1000 (max. 500000)
  60939 words of extra memory for PDF output out of 61914 (max. 10000000)
 
