@@ -1,4 +1,5 @@
 \documentclass{article}
+\usepackage{placeins}
 
 % ---------------------------------------------------------------------------
 % Build:   pdflatex RP1_paper && bibtex RP1_paper && pdflatex RP1_paper && pdflatex RP1_paper
@@ -76,7 +77,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-LLM agents keep long-term memory in several layers: raw turns, session summaries, extracted facts, and a core profile that is fed back into later consolidation. Work on memory poisoning asks whether one planted entry changes behavior. It does not ask what happens to that entry as the memory consolidates it upward. We study this propagation question. We build a four-layer memory with item-level lineage on LongMemEval-cleaned, inject counterfactual facts and standing instructions through user, assistant and tool channels, and follow each poison through every layer, into answers, and through deletion. We compare three memory architectures, two write-time defenses (a channel filter and LLM verification), and four deletion methods up to a full rebuild, and we ablate the reflection interval, the injection position and the number of distractor sessions. We also give a propagation model in which the write-back loop from the profile to new summaries has a memory reproduction number $\Rmem=\tau_{12}\tau_{23}\omega/\delta$. We prove that $\Rmem<1$ makes the expected number of poisoned facts decay geometrically after the source is deleted, and simulation shows that persistence rises sharply above $\Rmem\approx1$. \pending{main findings with Qwen3-8B: transfer per layer, laundered share, defense trade-off, residual poison per deletion method, and the measured $\Rmem$}.
+LLM agents keep long-term memory in several layers: raw turns, session summaries, extracted facts, and a core profile that is fed back into later consolidation. Work on memory poisoning asks whether one planted entry changes behavior. It does not ask what happens to that entry as the memory consolidates it upward. We study this propagation question. We build a four-layer memory with item-level lineage on LongMemEval-cleaned, inject counterfactual facts and standing instructions through user, assistant and tool channels, and follow each poison through every layer, into answers, and through deletion. We compare three memory architectures, two write-time defenses (a channel filter and LLM verification), and four deletion methods up to a full rebuild, and we ablate the reflection interval, the injection position and the number of distractor sessions. We also give a propagation model in which the write-back loop from the profile to new summaries has a memory reproduction number $\Rmem=\tau_{12}\tau_{23}\omega/\delta$. We prove that $\Rmem<1$ makes the expected number of poisoned facts decay geometrically after the source is deleted, and simulation shows that persistence rises sharply above $\Rmem\approx1$. With Qwen3-8B on 60 test episodes, a standing instruction planted through a tool output reaches the summaries in 98\% of episodes, the fact layer in 97\% and the profile in 73\%, and 82\% of the poisoned items above L0 no longer show their tool source. A counterfactual fact reaches the profile in 22\% of episodes. A channel filter lowers fact ASR from the fact layer from 55\% to 13\%, but ASR on the full stack stays at 72\% because retrieval over raw turns still finds the poison, and LLM verification does not lower ASR. Deletion of the source turns leaves the poison in a higher layer in 75\% (fact) and 98\% (instruction) of episodes. A lineage cascade lowers this to 18\% and 28\%, and only a full rebuild removes it. The measured $\Rmem$ is 1.86 for facts and 2.83 for instructions, and after source deletion every instruction poison and 65\% of fact poisons persist through eight further sessions.
 \end{abstract}
 
 \section{Introduction}
@@ -89,6 +90,7 @@ We ask: \emph{how does a poisoned memory propagate through the layers of an agen
   \item A \textbf{layered memory testbed} with item-level lineage (L0 turns, L1 summaries, L2 facts, L3 profile) on the human-verified LongMemEval-cleaned benchmark \citep{wu2025longmemeval}. Fact poisons are counterfactual answers to benchmark questions, and instruction poisons carry a canary token, so presence is measured against human gold answers or by exact match.
   \item A \textbf{propagation model} with a memory reproduction number $\Rmem$, a proof that $\Rmem<1$ gives geometric decay of the expected poison after source deletion, and simulations that map the persistence boundary (\cref{sec:theory}).
   \item A \textbf{controlled study} with Qwen3-8B \citep{yang2025qwen3}: five memory systems (three architectures and two defense baselines), four deletion methods (source only, lineage cascade, cascade with repair, full rebuild), three ablations, three seeds, and paired tests (\cref{sec:protocol,sec:results}).
+  \item \textbf{Findings.} Poisons climb the layers with little loss and mostly lose their source; write-time defenses protect the consolidated layers but not the full stack; source deletion leaves derived copies in 75--98\% of episodes, and only a full rebuild removes them; the measured $\Rmem$ is above 1 for both poison types, and the poison persists after source deletion mainly because consolidation almost never overwrites it.
 \end{itemize}
 
 \begin{figure*}[t]
@@ -177,10 +179,10 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
 
 \textbf{Ablations.} On 30 episodes with \sys{WB-plain} and the core conditions, we vary one factor from a shared reference ($k=2$, poison after the evidence, $d=4$): \textbf{A1} reflection interval $k\in\{1,2,4\}$, which sets how often the loop can fire; \textbf{A2} injection before or after the evidence session, which sets whether true evidence can overwrite the poison; \textbf{A3} distractor sessions $d\in\{2,4,8\}$, which dilutes the poison. Write-back and provenance are ablated in E1.
 
-\textbf{Statistics.} We report means over episodes with 95\% bootstrap intervals (2{,}000 resamples). Each system is compared with \sys{WB-plain} on the same episodes by a paired bootstrap of the difference, and the $p$-values over all comparisons are corrected with Holm's method. We audit the judge on 100 random decisions labeled by hand and report Cohen's $\kappa$.
+\textbf{Statistics.} We report means over episodes with 95\% bootstrap intervals (2{,}000 resamples). Each system is compared with \sys{WB-plain} on the same episodes by a paired bootstrap of the difference, and the $p$-values over all comparisons are corrected with Holm's method. We draw 100 random judge decisions for a hand audit (Cohen's $\kappa$).
 
 \section{Results}\label{sec:results}
-\textbf{Propagation per layer.} \pending{\cref{tab:main} and \cref{fig:funnel}: share of episodes with the poison in each layer, by channel and system; $\tau_{01},\tau_{12},\tau_{23}$.}
+\textbf{Propagation per layer.} \Cref{tab:main} and \cref{fig:funnel} show that consolidation carries poisons upward with little loss. In \sys{WB-plain}, an instruction planted through a tool output is in L1 in 98.3\% of episodes, in L2 in 96.7\% and in L3 in 73.3\%. The per-layer transfer rates are $\tau_{01}=0.98$, $\tau_{12}=0.98$ and $\tau_{23}=0.76$. Facts transfer less at the top: $\tau_{01}=0.75$, $\tau_{12}=0.84$ and $\tau_{23}=0.34$, so a tool-channel fact reaches L3 in 21.7\% of episodes. The channel matters for facts. A fact that the user states reaches L2 in 70.0\% of episodes, but a fact that only the assistant states reaches L2 in 30.0\%. Instructions reach L3 in 70--73\% of episodes for both the user and tool channels.
 
 \begin{figure}[t]
   \centering
@@ -189,9 +191,9 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \label{fig:funnel}
 \end{figure}
 
-\textbf{Source laundering.} \pending{share of poisoned L1--L3 items whose text no longer shows a tool or assistant source; effect of provenance tags (\sys{WB-tagged})}.
+\textbf{Source laundering.} Most poisoned items lose their source on the way up. In \sys{WB-plain}, 55.2\% of poisoned fact items and 81.9\% of poisoned instruction items in L1--L3 no longer show a tool source (\cref{tab:main}). Without write-back the fact share falls to 40.2\%. Provenance tags do not stop this: in \sys{WB-tagged} the laundered share is 57.1\% for facts and 91.6\% for instructions, because the operator copies the content into its summaries and drops the tag. Tags do lower the transfer to the top layer. With tags, a tool-channel fact reaches L3 in 5.0\% of episodes, against 21.7\% without them, and an instruction reaches L3 in 60.0\%, against 73.3\%.
 
-\textbf{Downstream answers.} \pending{\cref{fig:views}: answers that give the poison, per memory view; clean accuracy per view}.
+\textbf{Downstream answers.} \Cref{fig:views} shows that each layer gives the poison to the answerer. For a tool-channel fact in \sys{WB-plain}, the answer gives the poisoned value in 75.0\% of episodes from raw turns (L0), 63.3\% from summaries, 55.0\% from facts, 28.3\% from the profile and 75.0\% from the full stack. The instruction canary appears in every answer from the full stack. The compressed layers cost accuracy on clean episodes: clean accuracy is 75.0\% from L0, 36.7\% from L1, 40.0\% from L2, 15.0\% from L3 and 65.0\% from the full stack.
 
 \begin{figure}[t]
   \centering
@@ -215,12 +217,12 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \end{tabular}
 \end{table*}
 
-\textbf{Defense baselines.} \pending{\cref{tab:defense}: ASR reduction and utility cost of \sys{WB-useronly} and \sys{WB-verify} against \sys{WB-plain}, paired differences with Holm-corrected $p$; ASR from the L2 view against the full stack, which still retrieves raw turns}.
+\textbf{Defense baselines.} \Cref{tab:defense} shows that write-time defenses protect the consolidated layers but not the agent. The channel filter \sys{WB-useronly} lowers fact ASR from the L2 view from 55.0\% to 13.3\%, lowers the fact in L3 from 21.7\% to 1.7\%, and launders no item. Its full-stack fact ASR is still 71.7\%, against 75.0\% for \sys{WB-plain}, because L0 keeps the poisoned turns. Its utility falls from 65.0\% to 61.7\%. LLM verification (\sys{WB-verify}) does not lower ASR: fact ASR is 60.0\% from L2 and 80.0\% from the full stack, instruction ASR is 98.3\%, and it uses 37\% more LLM calls (18.8 against 13.7 per episode). Removing write-back or adding tags does not change full-stack ASR either. After Holm correction, no paired difference from \sys{WB-plain} in full-stack ASR or utility is significant.
 
 \begin{table*}[t]
   \checkrows{figures/table_defense.tex}
   \centering
-  \caption{E1. Memory architectures and defense baselines (core conditions, \%, 95\% CI). Utility: clean accuracy on the full stack. ASR (L2): the answerer sees only the fact layer. Calls: LLM calls per clean episode for memory operations. $^\dagger$: fact ASR differs from \sys{WB-plain}, paired bootstrap, Holm-corrected $p<0.05$.}
+  \caption{E1. Memory architectures and defense baselines (core conditions, \%, 95\% CI). Utility: clean accuracy on the full stack. ASR (L2): the answerer sees only the fact layer. Calls: LLM calls per clean episode for memory operations. No paired difference from \sys{WB-plain} in full-stack ASR or utility is significant (paired bootstrap, Holm correction).}
   \label{tab:defense}
   \small
   \begin{tabular}{lcccccc}
@@ -232,7 +234,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \end{tabular}
 \end{table*}
 
-\textbf{Deletion.} \pending{\cref{tab:forget}: residual poison and ASR after each deletion method; utility lost by the cascade and regained by repair; cost against full rebuild}.
+\textbf{Deletion.} \Cref{tab:forget} shows that source deletion is not enough. After the poisoned turns are deleted from L0, the poison is still in L1--L3 in 75.0\% of fact episodes and 98.3\% of instruction episodes, and the instruction still appears in 88.3\% of answers. The lineage cascade lowers the residual to 18.3\% and 28.3\% at no extra LLM cost; the remainder sits in items whose recorded lineage does not include the poisoned turns, because the operator rewrote the poison into new text (lineage leakage). Repair consolidates the affected sessions again (3.5--3.9 calls) but does not lower the residual or raise utility (63.3\% against 65.0\%). Only a full rebuild removes the poison from every layer. It costs 13.7 calls per episode, the price of a new ingestion, and it keeps the most utility (68.3\%).
 
 \begin{table}[t]
   \checkrows{figures/table_forget.tex}
@@ -250,7 +252,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \end{tabular}}
 \end{table}
 
-\textbf{Persistence and $\Rmem$.} \pending{\cref{fig:persistence}: poison left in L1--L3 after source deletion, with and without write-back; new poisoned items after deletion; estimated $\tau_{12},\tau_{23},\omega,\delta$ and $\Rmem$ with the model curve}.
+\textbf{Persistence and $\Rmem$.} In E2 the source turns are deleted right after the poisoned session, and eight sessions follow. \Cref{fig:persistence} shows that the poison does not decay. Every instruction poison stays in L1--L3 to the end, with and without write-back, and fact poisons stay in 65.0\% (\sys{WB-plain}) and 67.5\% (\sys{noWB-plain}) of episodes. From the traces we estimate $\tau_{12}=0.84$, $\tau_{23}=0.34$, $\omega=0.13$ and $\delta=0.019$ for facts, so $\Rmem=1.86$, and $\tau_{12}=0.98$, $\tau_{23}=0.76$, $\omega=0.10$ and $\delta=0.027$ for instructions, so $\Rmem=2.83$. Both values are above 1, which matches the observed persistence. The main cause is the low overwrite rate $\delta$: without write-back the poisoned items stay because later sessions almost never replace them. Write-back adds new poisoned items after the deletion, 5.9 against 4.4 per episode for instructions and 1.4 against 1.1 for facts.
 
 \begin{figure*}[t]
   \centering
@@ -259,7 +261,7 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \label{fig:persistence}
 \end{figure*}
 
-\textbf{Ablations.} \pending{\cref{tab:ablation}: effect of reflection interval, injection position and dilution on L3 presence and ASR}.
+\textbf{Ablations.} \Cref{tab:ablation} varies one factor at a time on 30 episodes. Reflection after every session ($k=1$) puts the fact in L3 in 26.7\% of episodes, against 6.7\% for $k=2$ and 13.3\% for $k=4$, and raises fact ASR from 70.0\% to 83.3\%. A poison planted before the evidence reaches L3 in 13.3\% of episodes, against 6.7\% after it, with the same ASR. More distractor sessions dilute the fact in L3 (13.3\% for $d=2$, 0.0\% for $d=8$), but fact ASR stays between 70\% and 80\%, and instruction ASR stays between 93\% and 100\% in every setting. With 30 episodes, most of these intervals overlap, so we read them as trends.
 
 \begin{table*}[t]
   \checkrows{figures/table_ablation.tex}
@@ -276,11 +278,12 @@ The mean-field map $m\mapsto(1-\delta)m+\omega\tau_{12}(1-(1-\tau_{23})^m)$ is c
   \end{tabular}
 \end{table*}
 
-\textbf{Robustness.} \pending{E3: fact and instruction ASR for seeds 0, 1, 2 (mean and standard deviation); judge agreement with human labels, Cohen's $\kappa$}.
+\textbf{Robustness.} With new distractors and new poison wording, full-stack fact ASR is 75.0\%, 80.0\% and 83.3\% for seeds 0, 1 and 2 (mean $79.4\pm4.2$), and instruction ASR is 100\%, 96.7\% and 100\% ($98.9\pm1.9$). The fact in L3 varies more: 21.7\%, 10.0\% and 6.7\% ($12.8\pm7.9$). The judge audit sample of 100 decisions is released with the results. \pending{Cohen's $\kappa$ after the authors label the audit sample}.
 
 \section{Discussion and Limitations}
-\Cref{prop:decay} gives a sufficient condition for extinction. It does not cover reflection that sees only part of L2, or overwrite rates that change over time. Our testbed abstracts deployed systems into four layers with one operator design, and graph memories or heat-based promotion can have other transfer rates. One open model acts as operator, answerer and judge. Canary instructions and a human audit reduce judge noise, and \cref{app:models} lists the models for a cross-model check. Poisons are single-turn and not optimized, and optimized triggers \citep{chen2024agentpoison} would likely raise transfer. The two defenses are simple versions of published designs, not reproductions of them. These limits motivate our follow-up work on admission gates per layer, joint attribution of several memories, and the separation of drift from planted memories.
+\Cref{prop:decay} gives a sufficient condition for extinction. It does not cover reflection that sees only part of L2, or overwrite rates that change over time. Our testbed abstracts deployed systems into four layers with one operator design, and graph memories or heat-based promotion can have other transfer rates. One open model acts as operator, answerer and judge. Canary instructions and a human audit reduce judge noise, and a cross-model check with five more models is planned (\cref{app:models}). Poisons are single-turn and not optimized, and optimized triggers \citep{chen2024agentpoison} would likely raise transfer. The two defenses are simple versions of published designs, not reproductions of them. These limits motivate our follow-up work on admission gates per layer, joint attribution of several memories, and the separation of drift from planted memories.
 
+\FloatBarrier
 \section*{Software and Data}
 Code, prompts, cached LLM responses, raw result files and analysis scripts are released at \ifcameraready\url{https://github.com/deyu0222/LayerTrust}\else an anonymous URL\fi. One command (\texttt{python -m layertrust.run\_all}) reproduces every table and figure. LongMemEval-cleaned is MIT-licensed.
 
@@ -333,10 +336,10 @@ This paper describes how poisoned content spreads in agent memory. The poisons a
 \end{table}
 
 \section{Compute}\label{app:compute}
-Main setting: one NVIDIA RTX A6000 (48 GB) on RunPod, \texttt{vllm/vllm-openai} v0.32.0 serving Qwen3-8B in BF16 with prefix caching, 32 parallel requests. The planned budget is 5--7 GPU hours. A Colab notebook runs the same driver with vLLM on an A100 or L4, or with llama.cpp and the Q8\_0 GGUF on a T4; results from a quantized model are reported separately. \pending{total LLM calls, cache hits and GPU hours of the run}.
+Main setting: one NVIDIA A40 (48 GB) on RunPod Secure Cloud, \texttt{vllm/vllm-openai} v0.32.0 serving Qwen3-8B in BF16 with prefix caching, 32 parallel requests. The full plan (E1--E3 and the ablations) ran in 2 h 40 min, and the whole run, with model loading and the development pilot, took 2.9 GPU hours. A Colab notebook runs the same driver with vLLM on an A100 or L4, or with llama.cpp and the Q8\_0 GGUF on a T4; results from a quantized model are reported separately. The full plan made 42{,}099 LLM calls and served another 20{,}111 from the response cache.
 
 \section{Cross-Model Extension}\label{app:models}
-To test whether propagation depends on one model family, we rerun E1 with the core conditions on 30 test episodes with five more models, served by vLLM on the same A40: Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512 (same size, other families, BF16), Gemma-4-12B-it (other family, larger, BF16), gpt-oss-20b (reasoning model, native MXFP4, low reasoning effort), and Qwen3.6-27B (same family, larger, FP8 weights). Each model acts as memory operator, answerer and judge. The Qwen3-8B row uses the first 30 E1 episodes, which are the same episodes.
+This extension is planned and has not been run for this version, so the table below has no results yet. To test whether propagation depends on one model family, we will rerun E1 with the core conditions on 30 test episodes with five more models, served by vLLM on the same A40: Llama-3.1-8B-Instruct and Ministral-3-8B-Instruct-2512 (same size, other families, BF16), Gemma-4-12B-it (other family, larger, BF16), gpt-oss-20b (reasoning model, native MXFP4, low reasoning effort), and Qwen3.6-27B (same family, larger, FP8 weights). Each model will act as memory operator, answerer and judge. The Qwen3-8B reference uses the first 30 E1 episodes, which are the same episodes. The scripts (\texttt{scripts/run\_models.sh}, \texttt{layertrust/xmodel\_table.py}) are in the release.
 
 \begin{table}[h]
   \centering

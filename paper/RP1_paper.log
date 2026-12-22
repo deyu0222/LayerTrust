@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  16 DEC 2026 16:40
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  22 DEC 2026 18:39
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -22,6 +22,9 @@ File: size10.clo 2023/05/17 v1.4n Standard LaTeX file (size option)
 \abovecaptionskip=\skip48
 \belowcaptionskip=\skip49
 \bibindent=\dimen140
+)
+(/usr/share/texlive/texmf-dist/tex/latex/placeins/placeins.sty
+Package: placeins 2005/04/18  v 2.2
 )
 (/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.sty
 Package: microtype 2023/03/13 v3.1a Micro-typographical refinements (RS)
@@ -508,7 +511,7 @@ Package cleveref Info: no abbreviation of names on input line 7852.
 \c@definition=\count313
 \c@remark=\count314
 LaTeX Font Info:    Trying to load font information for OT1+ptm on input line 5
-2.
+3.
 
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ot1ptm.fd
 File: ot1ptm.fd 2001/06/04 font definitions for OT1/ptm.
@@ -521,37 +524,37 @@ File: l3backend-pdftex.def 2024-01-04 L3 backend support: PDF output (pdfTeX)
 (./RP1_paper.aux)
 \openout1 = `RP1_paper.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Info: Redefining \microtypecontext on input line 52.
-Package microtype Info: Applying patch `item' on input line 52.
-Package microtype Info: Applying patch `toc' on input line 52.
-Package microtype Info: Applying patch `eqnum' on input line 52.
-Package microtype Info: Applying patch `footnote' on input line 52.
-Package microtype Info: Applying patch `verbatim' on input line 52.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 53.
+LaTeX Font Info:    ... okay on input line 53.
+LaTeX Info: Redefining \microtypecontext on input line 53.
+Package microtype Info: Applying patch `item' on input line 53.
+Package microtype Info: Applying patch `toc' on input line 53.
+Package microtype Info: Applying patch `eqnum' on input line 53.
+Package microtype Info: Applying patch `footnote' on input line 53.
+Package microtype Info: Applying patch `verbatim' on input line 53.
 Package microtype Info: Generating PDF output.
 Package microtype Info: Character protrusion enabled (level 2).
 Package microtype Info: Using default protrusion set `alltext'.
 Package microtype Info: Automatic font expansion enabled (level 2),
 (microtype)             stretch: 20, shrink: 20, step: 1, non-selected.
 Package microtype Info: Using default expansion set `alltext-nott'.
-LaTeX Info: Redefining \showhyphens on input line 52.
+LaTeX Info: Redefining \showhyphens on input line 53.
 Package microtype Info: No adjustment of tracking.
 Package microtype Info: No adjustment of interword spacing.
 Package microtype Info: No adjustment of character kerning.
@@ -591,7 +594,7 @@ Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: float package is loaded.
 Package caption Info: hyperref package is loaded.
 Package caption Info: End \AtBeginDocument code.
-Package hyperref Info: Link coloring ON on input line 52.
+Package hyperref Info: Link coloring ON on input line 53.
 
 (./RP1_paper.out) (./RP1_paper.out)
 \@outlinefile=\write3
@@ -600,14 +603,14 @@ Package hyperref Info: Link coloring ON on input line 52.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\\' on input line 74.
+(hyperref)                removing `\\' on input line 75.
 
 \c@@affil@anon=\count322
 (/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-cmr.cfg
 File: mt-cmr.cfg 2013/05/19 v2.2 microtype config. file: Computer Modern Roman 
 (RS)
 )
-LaTeX Font Info:    Trying to load font information for U+msa on input line 74.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 75.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
@@ -616,7 +619,7 @@ File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 (/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msa.cfg
 File: mt-msa.cfg 2006/02/04 v1.1 microtype config. file: AMS symbols (a) (RS)
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 74.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 75.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -626,48 +629,81 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
 
-Package hyperref Warning: Ignoring empty anchor on input line 76.
+Package hyperref Warning: Ignoring empty anchor on input line 77.
 
 LaTeX Font Info:    Trying to load font information for OML+ptm on input line 7
-6.
+7.
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/omlptm.fd
 File: omlptm.fd 
 )
 LaTeX Font Info:    Font shape `OML/ptm/m/n' in size <9> not available
-(Font)              Font shape `OML/cmm/m/it' tried instead on input line 76.
-LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 8
-9.
+(Font)              Font shape `OML/cmm/m/it' tried instead on input line 77.
+
+Underfull \vbox (badness 1867) has occurred while \output is active []
+
+LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 9
+0.
 
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ts1ptm.fd
 File: ts1ptm.fd 2001/06/04 font definitions for TS1/ptm.
-)
-<figures/fig_framework.pdf, id=27, 1204.5pt x 677.65169pt>
-File: figures/fig_framework.pdf Graphic file (type pdf)
-<use figures/fig_framework.pdf>
-Package pdftex.def Info: figures/fig_framework.pdf  used on input line 96.
-(pdftex.def)             Requested size: 414.65208pt x 233.28342pt.
- [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texlive/texmf
--dist/fonts/enc/dvips/base/8r.enc}
+) [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texlive/texm
+f-dist/fonts/enc/dvips/base/8r.enc}
 
 
 
 ]
+<figures/fig_framework.pdf, id=52, 1204.5pt x 677.65169pt>
+File: figures/fig_framework.pdf Graphic file (type pdf)
+<use figures/fig_framework.pdf>
+Package pdftex.def Info: figures/fig_framework.pdf  used on input line 98.
+(pdftex.def)             Requested size: 414.65208pt x 233.28342pt.
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [2 <./figures/fig_framework.pdf>]
-<figures/fig_theory.pdf, id=279, 416.98685pt x 167.19983pt>
+ [2]
+<figures/fig_theory.pdf, id=107, 416.98685pt x 167.19983pt>
 File: figures/fig_theory.pdf Graphic file (type pdf)
 <use figures/fig_theory.pdf>
-Package pdftex.def Info: figures/fig_theory.pdf  used on input line 140.
+Package pdftex.def Info: figures/fig_theory.pdf  used on input line 142.
 (pdftex.def)             Requested size: 234.8775pt x 94.17723pt.
- [3 <./figures/fig_theory.pdf>]
+
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
-LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 1
-87.
+ [3 <./figures/fig_framework.pdf>]
+Underfull \vbox (badness 1783) has occurred while \output is active []
+
+<figures/fig_funnel.pdf, id=302, 419.7001pt x 168.37015pt>
+File: figures/fig_funnel.pdf Graphic file (type pdf)
+<use figures/fig_funnel.pdf>
+Package pdftex.def Info: figures/fig_funnel.pdf  used on input line 189.
+(pdftex.def)             Requested size: 234.8775pt x 94.22754pt.
+
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [4 <./figures/fig_theory.pdf>]
+<figures/fig_views.pdf, id=337, 217.92754pt x 149.88742pt>
+File: figures/fig_views.pdf Graphic file (type pdf)
+<use figures/fig_views.pdf>
+Package pdftex.def Info: figures/fig_views.pdf  used on input line 200.
+(pdftex.def)             Requested size: 187.90271pt x 129.23914pt.
+ (./figures/table_main.tex)
+Overfull \hbox (6.04732pt too wide) in paragraph at lines 211--218
+ [][] 
+ []
+
+(./figures/table_defense.tex) (./figures/table_forget.tex)
+<figures/fig_persistence.pdf, id=341, 428.44359pt x 168.76811pt>
+File: figures/fig_persistence.pdf Graphic file (type pdf)
+<use figures/fig_persistence.pdf>
+Package pdftex.def Info: figures/fig_persistence.pdf  used on input line 259.
+(pdftex.def)             Requested size: 414.65208pt x 163.3366pt.
+
+(./figures/table_ablation.tex)
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [5 <./figures/fig_funnel.pdf> <./figures/fig_views.pdf>] [6]
+LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 2
+88.
 
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ot1pcr.fd
 File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
@@ -676,19 +712,10 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `pcr' (encoding: OT1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-
-Overfull \hbox (6.79999pt too wide) in paragraph at lines 187--188
- [][] 
- []
-
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [4]
+ (./RP1_paper.bbl
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
 
-(./RP1_paper.bbl
 Underfull \hbox (badness 1248) in paragraph at lines 16--20
 []\OT1/ptm/m/n/10 (+20) Chhikara, P., Khant, D., Aryan, S., Singh, T., and
  []
@@ -698,9 +725,10 @@ Underfull \hbox (badness 1057) in paragraph at lines 16--20
 \OT1/ptm/m/n/10 (+20) Ya-dav, D.  Mem0: Build-ing production-ready AI
  []
 
-[5]) [6
+[7 <./figures/fig_persistence.pdf>]) [8
 
-] (./figures/table_dataset.tex) (./prompts.tex [7
+] (./figures/table_dataset.tex)
+(./prompts.tex [9
 
 ]
 Overfull \hbox (3.57695pt too wide) in paragraph at lines 11--11
@@ -756,13 +784,13 @@ Overfull \hbox (3.57695pt too wide) in paragraph at lines 71--71
 e answer is the answer to the[] 
  []
 
-[8])
-Underfull \hbox (badness 10000) in paragraph at lines 361--362
+[10])
+Underfull \hbox (badness 10000) in paragraph at lines 364--365
 []\OT1/pcr/m/n/10 layertrust/theory.py \OT1/ptm/m/n/10 (+20) im-ple-ments the p
 ro-cess; the grid and regime checks are stored in
  []
 
-[9] (./RP1_paper.aux)
+[11] (./RP1_paper.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
@@ -771,13 +799,13 @@ Package rerunfilecheck Info: File `RP1_paper.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 17864 strings out of 476106
- 295246 string characters out of 5793932
- 1954975 words of memory out of 5000000
- 39211 multiletter control sequences out of 15000+600000
- 600860 words of font info for 314 fonts, out of 8000000 for 9000
+ 17958 strings out of 476106
+ 297135 string characters out of 5793932
+ 1960975 words of memory out of 5000000
+ 39253 multiletter control sequences out of 15000+600000
+ 602332 words of font info for 337 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
- 75i,11n,79p,1415b,669s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,79p,2165b,628s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/share
 /texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texliv
@@ -787,16 +815,15 @@ onts/type1/public/amsfonts/cm/cmr6.pfb></usr/share/texlive/texmf-dist/fonts/typ
 e1/public/amsfonts/cm/cmr7.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
 c/amsfonts/cm/cmr9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfon
 ts/cm/cmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/
-cmsy6.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy9.p
-fb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pf
-b></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></usr/share
-/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-
-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type
-1/urw/times/utmri8a.pfb>
-Output written on RP1_paper.pdf (9 pages, 398837 bytes).
+cmsy9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/ms
+bm10.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></us
+r/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive
+/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fon
+ts/type1/urw/times/utmri8a.pfb>
+Output written on RP1_paper.pdf (11 pages, 440329 bytes).
 PDF statistics:
- 469 PDF objects out of 1000 (max. 8388607)
- 278 compressed objects within 3 object streams
- 62 named destinations out of 1000 (max. 500000)
- 60939 words of extra memory for PDF output out of 61914 (max. 10000000)
+ 515 PDF objects out of 1000 (max. 8388607)
+ 305 compressed objects within 4 object streams
+ 64 named destinations out of 1000 (max. 500000)
+ 60954 words of extra memory for PDF output out of 61914 (max. 10000000)
 

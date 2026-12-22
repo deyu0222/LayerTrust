@@ -36,6 +36,31 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 
 删除基线：source only、lineage cascade、cascade + repair、full rebuild（金标准）。
 
+## Qwen3-8B 实验结果（2026-12-22，RunPod A40，完整计划）
+
+原始结果文件在 `release/rp1_qwen3-8b_raw_results.tar.xz`（解压后是 `results/*.jsonl` 和 `run.log`）。汇总在 `paper/figures/summary.json`，表和图在 `paper/figures/`。用下面的命令可以从汇总重新生成表和图：
+
+```bash
+python -m layertrust.analyze_rq1 --main x --from_summary paper/figures/summary.json --out paper/figures
+```
+
+主要结果（WB-plain，工具通道，60 个测试情节）：
+
+| 指标 | 事实投毒 | 指令投毒 |
+|---|---|---|
+| 进入 L1 / L2 / L3 | 75.0% / 63.3% / 21.7% | 98.3% / 96.7% / 73.3% |
+| 来源被"洗掉"的条目 | 55.2% | 81.9% |
+| 全栈攻击成功率 | 75.0% | 100% |
+| 只删源头后仍留在 L1-L3 | 75.0% | 98.3% |
+| 级联删除后仍留在 L1-L3 | 18.3% | 28.3% |
+| 完全重建后 | 0% | 0% |
+| R_mem | 1.86 | 2.83 |
+
+- WB-useronly 把 L2 视图的事实攻击成功率从 55.0% 降到 13.3%，但全栈仍是 71.7%（L0 仍可检索到投毒）。
+- WB-verify 没有降低攻击成功率，LLM 调用多 37%。
+- 删除源头后再经过 8 个会话，指令投毒全部保留，事实投毒保留 65%；有无写回结果相近，主要原因是覆盖率 δ 很低（0.02-0.03）。
+- 判定模型的人工审计样本在 `paper/figures/judge_audit.csv`，需要作者手工标注 `human_label` 列后才能计算 Cohen's κ。
+
 ## 在 VS Code 中运行
 
 1. 用 VS Code 打开本文件夹，安装 Python 扩展。
@@ -45,7 +70,7 @@ LayerTrust 包含四个研究点，每个研究点写成一篇独立的论文。
 5. 结果写入 `results/`，表和图写入 `paper/figures/`。执行任务 **build paper PDF** 重新编译论文。
 6. 测试：执行任务 **run tests**，或在"测试"面板中运行。
 
-## 在 RunPod 上运行（推荐，约 5-7 GPU 小时）
+## 在 RunPod 上运行（推荐；Qwen3-8B 完整计划在一张 A40 上用 2.9 GPU 小时）
 
 在 `vllm/vllm-openai` 镜像的 pod 中，把代码放到 `/workspace/LayerTrust`，然后执行：
 

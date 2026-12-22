@@ -22,7 +22,7 @@
 | 数据集统计 | 无 | `layertrust.dataset_stats`，自动写入附录表 | 已补 |
 | 超参数表 | 无 | 附录 B | 已补 |
 | 提示词全文 | 只有描述 | 附录 E，由 `make_prompts.py` 从代码直接生成，保证与代码一致 | 已补 |
-| 算力说明 | 写的是 Kaggle 2×T4 | 改为 RunPod RTX A6000 + vLLM BF16，Colab 作为备选 | 已改 |
+| 算力说明 | 写的是 Kaggle 2×T4 | 改为 RunPod A40（48 GB）+ vLLM BF16，Colab 作为备选；实际运行 2.9 GPU 小时 | 已改 |
 | 跨模型实验 | 无 | 附录 D 设计 + `LT_MODEL` 开关 | 已补设计 |
 | 相关工作 | 缺少持久化攻击和防御 | 新增 MINJA、Zombie Agents、Correia 2026、A-MemGuard、AgentSys（均已核对 arXiv 元数据） | 已补 |
 | Impact Statement | 有 | 合并 AI 使用说明 | 已有 |
