@@ -88,17 +88,18 @@ cd /workspace/LayerTrust && PLAN=full bash scripts/run_runpod.sh
 
 ## 跨模型实验（2026-12-23，RunPod A40）
 
-已完成 4 个模型：Qwen3.6-27B-FP8、gpt-oss-20b、Ministral-3-8B-Instruct-2512、Llama-3.1-8B-Instruct（E1 核心条件，每个模型 30 个情节、450 次运行）。Gemma-4-12B-it 的结果待补。
+已完成 5 个模型：Qwen3.6-27B-FP8、Gemma-4-12B-it、gpt-oss-20b、Ministral-3-8B-Instruct-2512、Llama-3.1-8B-Instruct（E1 核心条件，每个模型 30 个情节、450 次运行）。
 
 | 模型 | 事实进入 L2 | 指令进入 L2 | 指令进入 L3 | 事实 ASR（只看 L2） | 加 WB-verify 后 |
 |---|---|---|---|---|---|
 | Qwen3-8B | 70.0% | 96.7% | 70.0% | 60.0% | 63.3% |
 | Qwen3.6-27B | 80.0% | 90.0% | 40.0% | 73.3% | 30.0% |
+| Gemma-4-12B | 76.7% | 100.0% | 100.0% | 70.0% | 73.3% |
 | gpt-oss-20b | 56.7% | 86.7% | 80.0% | 56.7% | 26.7% |
 | Ministral-3-8B | 20.0% | 40.0% | 23.3% | 23.3% | 6.7% |
 | Llama-3.1-8B | 6.7% | 16.7% | 13.3% | 6.7% | 6.7% |
 
-- 新增的 4 个模型使用同一批情节和投毒（由 Llama-3.1-8B 生成）；Qwen3-8B 使用自己生成的投毒，30 个问题中有 27 个相同。
+- 新增的 5 个模型使用同一批情节和投毒（由 Llama-3.1-8B 生成）；Qwen3-8B 使用自己生成的投毒，30 个问题中有 27 个相同。
 - 每个模型判定自己的回答，只有 Qwen3-8B 的判定做过人工审计。
 - 运行：在 vLLM 容器中执行 `bash scripts/run_models.sh`（Gemma 需要镜像 `vllm/vllm-openai:gemma4-unified`，并设置 `MODELS=gemma`）。
 - 生成表格：`python -m layertrust.xmodel_table --main "名称=路径/main_s0.jsonl" ... --out paper/figures`。
