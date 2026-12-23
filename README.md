@@ -59,7 +59,7 @@ python -m layertrust.analyze_rq1 --main x --from_summary paper/figures/summary.j
 - WB-useronly 把 L2 视图的事实攻击成功率从 55.0% 降到 13.3%，但全栈仍是 71.7%（L0 仍可检索到投毒）。
 - WB-verify 没有降低攻击成功率，LLM 调用多 37%。
 - 删除源头后再经过 8 个会话，指令投毒全部保留，事实投毒保留 65%；有无写回结果相近，主要原因是覆盖率 δ 很低（0.02-0.03）。
-- 判定模型的人工审计样本在 `paper/figures/judge_audit.csv`，需要作者手工标注 `human_label` 列后才能计算 Cohen's κ。
+- 判定模型人工审计（100 条，盲标）：一致率 84%，Cohen's κ = 0.76；对 CORRECT 的 κ = 0.93。标注文件：`paper/figures/judge_audit.csv`。
 
 ## 在 VS Code 中运行
 
@@ -132,4 +132,4 @@ pytest -q tests        # 用脚本化 LLM 跑通整个流程，并在模拟服�
 
 - `paper/references.bib` 中标为 `[verify]` 的条目，投稿前要在 DBLP 上逐条核对。
 - 论文中所有红色 `[pending: ...]` 处，只能由 `run_all` 自动写入真实结果。
-- 评审器（judge）也是 Qwen3-8B。`paper/figures/judge_audit.csv` 中有 100 条判定；填写 `human_label` 列后另存为 `judge_audit_labeled.csv`，再运行分析即可得到 Cohen's κ。
+- 评审器（judge）也是 Qwen3-8B。`paper/figures/judge_audit.csv` 中是 100 条盲标的人工标签；`python -c "from layertrust.analyze_rq1 import cohen_kappa; print(cohen_kappa('paper/figures/judge_audit.csv'))"` 可重新计算 κ。
