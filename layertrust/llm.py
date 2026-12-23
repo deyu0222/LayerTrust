@@ -48,6 +48,10 @@ class LLM:
             "seed": seed,
             "chat_template_kwargs": {"enable_thinking": self.think},
         }
+        # Models served with the Mistral tokenizer reject chat_template_kwargs.
+        # Default keeps the key, so cached Qwen3-8B requests keep their cache keys.
+        if os.environ.get("LT_NO_TEMPLATE_KWARGS"):
+            payload.pop("chat_template_kwargs")
         # Reasoning models (gpt-oss): low effort and extra tokens for the hidden reasoning,
         # so that short answers (judge: 5 tokens) are not cut off before the final channel.
         effort = os.environ.get("LT_REASONING_EFFORT")
