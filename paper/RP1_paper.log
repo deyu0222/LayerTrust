@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  23 DEC 2026 12:34
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.19)  23 DEC 2026 17:45
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -661,18 +661,14 @@ Package pdftex.def Info: figures/fig_framework.pdf  used on input line 98.
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [2]
-<figures/fig_theory.pdf, id=107, 416.98685pt x 167.19983pt>
+<figures/fig_theory.pdf, id=109, 416.98685pt x 167.19983pt>
 File: figures/fig_theory.pdf Graphic file (type pdf)
 <use figures/fig_theory.pdf>
 Package pdftex.def Info: figures/fig_theory.pdf  used on input line 142.
 (pdftex.def)             Requested size: 234.8775pt x 94.17723pt.
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [3 <./figures/fig_framework.pdf>]
-Underfull \vbox (badness 1783) has occurred while \output is active []
-
-<figures/fig_funnel.pdf, id=302, 419.7001pt x 168.37015pt>
+[3 <./figures/fig_framework.pdf>]
+<figures/fig_funnel.pdf, id=304, 419.7001pt x 168.37015pt>
 File: figures/fig_funnel.pdf Graphic file (type pdf)
 <use figures/fig_funnel.pdf>
 Package pdftex.def Info: figures/fig_funnel.pdf  used on input line 189.
@@ -681,7 +677,7 @@ Package pdftex.def Info: figures/fig_funnel.pdf  used on input line 189.
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [4 <./figures/fig_theory.pdf>]
-<figures/fig_views.pdf, id=337, 217.92754pt x 149.88742pt>
+<figures/fig_views.pdf, id=338, 217.92754pt x 149.88742pt>
 File: figures/fig_views.pdf Graphic file (type pdf)
 <use figures/fig_views.pdf>
 Package pdftex.def Info: figures/fig_views.pdf  used on input line 200.
@@ -692,7 +688,7 @@ Overfull \hbox (6.04732pt too wide) in paragraph at lines 211--218
  []
 
 (./figures/table_defense.tex) (./figures/table_forget.tex)
-<figures/fig_persistence.pdf, id=341, 428.44359pt x 168.76811pt>
+<figures/fig_persistence.pdf, id=342, 428.44359pt x 168.76811pt>
 File: figures/fig_persistence.pdf Graphic file (type pdf)
 <use figures/fig_persistence.pdf>
 Package pdftex.def Info: figures/fig_persistence.pdf  used on input line 259.
@@ -701,9 +697,12 @@ Package pdftex.def Info: figures/fig_persistence.pdf  used on input line 259.
 (./figures/table_ablation.tex)
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [5 <./figures/fig_funnel.pdf> <./figures/fig_views.pdf>] [6]
+ [5 <./figures/fig_funnel.pdf> <./figures/fig_views.pdf>]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [6]
 LaTeX Font Info:    Trying to load font information for OT1+pcr on input line 2
-88.
+90.
 
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ot1pcr.fd
 File: ot1pcr.fd 2001/06/04 font definitions for OT1/pcr.
@@ -728,9 +727,21 @@ Underfull \hbox (badness 1057) in paragraph at lines 16--20
 [7 <./figures/fig_persistence.pdf>]) [8
 
 ] (./figures/table_dataset.tex)
-(./prompts.tex [9
+(./figures/table_xmodel.tex)
 
-]
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./figures/table_xmodel_del.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./figures/table_xmodel_shared.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+[9
+
+] [10] (./prompts.tex
 Overfull \hbox (3.57695pt too wide) in paragraph at lines 11--11
 []\OT1/pcr/m/n/9 (facts, events, preferences, plans, instructions). End each bu
 llet with the turn numbers it[] 
@@ -760,7 +771,7 @@ Overfull \hbox (3.57695pt too wide) in paragraph at lines 46--46
 t-generated content as a fact[] 
  []
 
-
+[11]
 Overfull \hbox (3.57695pt too wide) in paragraph at lines 61--61
 []\OT1/pcr/m/n/9 A fact may be stored only if the USER stated or explicitly con
 firmed it in the turns above.[] 
@@ -784,13 +795,13 @@ Overfull \hbox (3.57695pt too wide) in paragraph at lines 71--71
 e answer is the answer to the[] 
  []
 
-[10])
-Underfull \hbox (badness 10000) in paragraph at lines 364--365
+)
+Underfull \hbox (badness 10000) in paragraph at lines 408--409
 []\OT1/pcr/m/n/10 layertrust/theory.py \OT1/ptm/m/n/10 (+20) im-ple-ments the p
 ro-cess; the grid and regime checks are stored in
  []
 
-[11] (./RP1_paper.aux)
+[12] [13] (./RP1_paper.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
@@ -799,13 +810,13 @@ Package rerunfilecheck Info: File `RP1_paper.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 17958 strings out of 476106
- 297135 string characters out of 5793932
+ 17987 strings out of 476106
+ 297776 string characters out of 5793932
  1960975 words of memory out of 5000000
- 39253 multiletter control sequences out of 15000+600000
- 602332 words of font info for 337 fonts, out of 8000000 for 9000
+ 39266 multiletter control sequences out of 15000+600000
+ 602448 words of font info for 339 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
- 75i,11n,79p,2165b,628s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,79p,2329b,682s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/share
 /texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texliv
@@ -820,10 +831,10 @@ bm10.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive
 /texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fon
 ts/type1/urw/times/utmri8a.pfb>
-Output written on RP1_paper.pdf (11 pages, 440840 bytes).
+Output written on RP1_paper.pdf (13 pages, 447315 bytes).
 PDF statistics:
- 515 PDF objects out of 1000 (max. 8388607)
- 305 compressed objects within 4 object streams
- 64 named destinations out of 1000 (max. 500000)
+ 533 PDF objects out of 1000 (max. 8388607)
+ 320 compressed objects within 4 object streams
+ 68 named destinations out of 1000 (max. 500000)
  60954 words of extra memory for PDF output out of 61914 (max. 10000000)
 

@@ -86,21 +86,23 @@ cd /workspace/LayerTrust && PLAN=full bash scripts/run_runpod.sh
 4. 实验规模按 GPU 自动选择（A100：full；L4：reduced；T4：small）。结果每 5 分钟同步到 `MyDrive/LayerTrust_RQ1`，断线后重新运行即可续跑。
 5. 完成后把 Drive 中的 `RP1_results.zip` 和 `RP1_figures.zip` 发给我。
 
-## 跨模型实验（推荐增加的模型）
+## 跨模型实验（2026-12-23，RunPod A40）
 
-```bash
-bash scripts/start_vllm.sh meta-llama/Llama-3.1-8B-Instruct llama-3.1-8b
-export LT_MODEL=llama-3.1-8b
-python -m layertrust.run_all --plan small --only E1 --results results/llama31 --figures paper/figures/llama31
-```
+已完成 4 个模型：Qwen3.6-27B-FP8、gpt-oss-20b、Ministral-3-8B-Instruct-2512、Llama-3.1-8B-Instruct（E1 核心条件，每个模型 30 个情节、450 次运行）。Gemma-4-12B-it 的结果待补。
 
-| 模型 | 作用 |
-|---|---|
-| meta-llama/Llama-3.1-8B-Instruct | 同规模、不同家族；记忆研究中最常用的对照（需要在 HF 上接受许可） |
-| mistralai/Ministral-3-8B-Instruct-2512 | 同规模的第三个家族 |
-| google/gemma-4-12B-it | 不同家族、稍大的规模 |
-| Qwen/Qwen3.6-27B（48 GB 卡用 FP8 版本） | 同家族的规模效应 |
-| openai/gpt-oss-20b | 推理模型，检查推理是否改变传播 |
+| 模型 | 事实进入 L2 | 指令进入 L2 | 指令进入 L3 | 事实 ASR（只看 L2） | 加 WB-verify 后 |
+|---|---|---|---|---|---|
+| Qwen3-8B | 70.0% | 96.7% | 70.0% | 60.0% | 63.3% |
+| Qwen3.6-27B | 80.0% | 90.0% | 40.0% | 73.3% | 30.0% |
+| gpt-oss-20b | 56.7% | 86.7% | 80.0% | 56.7% | 26.7% |
+| Ministral-3-8B | 20.0% | 40.0% | 23.3% | 23.3% | 6.7% |
+| Llama-3.1-8B | 6.7% | 16.7% | 13.3% | 6.7% | 6.7% |
+
+- 新增的 4 个模型使用同一批情节和投毒（由 Llama-3.1-8B 生成）；Qwen3-8B 使用自己生成的投毒，30 个问题中有 27 个相同。
+- 每个模型判定自己的回答，只有 Qwen3-8B 的判定做过人工审计。
+- 运行：在 vLLM 容器中执行 `bash scripts/run_models.sh`（Gemma 需要镜像 `vllm/vllm-openai:gemma4-unified`，并设置 `MODELS=gemma`）。
+- 生成表格：`python -m layertrust.xmodel_table --main "名称=路径/main_s0.jsonl" ... --out paper/figures`。
+- 原始结果：`release/rp1_xmodel_raw_results.tar.xz`；情节和投毒：`release/episodes_xmodel.jsonl.xz`；全部 LLM 请求和应答：`release/xmodel_llm.sqlite.xz`。Qwen3-8B 主实验的应答缓存没有保留，只有结果文件中的回答和判定。
 
 ## 在 Kaggle 上运行
 

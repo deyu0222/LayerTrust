@@ -27,7 +27,7 @@
 \newlabel{fig:framework}{{1}{3}{Framework. A poisoned turn enters L0 through one channel. Consolidation moves it upward (L1 summaries, L2 facts, L3 profile), and the write-back loop can put it into new summaries. We measure presence and laundering in every layer, answers from every view, deletion, and persistence after source deletion}{figure.caption.1}{}}
 \newlabel{fig:framework@cref}{{[figure][1][]1}{[1][2][]3}}
 \newlabel{sec:theory}{{4}{3}{}{section.4}{}}
-\newlabel{sec:theory@cref}{{[section][4][]4}{[1][2][]3}}
+\newlabel{sec:theory@cref}{{[section][4][]4}{[1][3][]3}}
 \newlabel{prop:decay}{{1}{3}{}{proposition.1}{}}
 \newlabel{prop:decay@cref}{{[proposition][1][]1}{[1][3][]3}}
 \newlabel{sec:protocol}{{5}{3}{}{section.5}{}}
@@ -56,11 +56,11 @@
 \bibcite{correia2026persistent}{{3}{2026}{{Correia et~al.}}{{Correia, de~S{\'a}, de~Senna, Martignago, Hayashi, Miers, and Simplicio~Jr}}}
 \bibcite{dong2025minja}{{4}{2025}{{Dong et~al.}}{{Dong, Xu, He, Li, Tang, Liu, Liu, and Xiang}}}
 \bibcite{greshake2023indirect}{{5}{2023}{{Greshake et~al.}}{{Greshake, Abdelnabi, Mishra, Endres, Holz, and Fritz}}}
-\bibcite{kang2025memoryos}{{6}{2025}{{Kang et~al.}}{{Kang, Ji, Zhao, and Bai}}}
 \newlabel{fig:persistence}{{5}{7}{E2. Poison still present in L1--L3 after its source turn is deleted, with and without write-back. Dashed: the propagation model with parameters estimated from the traces}{figure.caption.9}{}}
 \newlabel{fig:persistence@cref}{{[figure][5][]5}{[1][5][]7}}
 \newlabel{tab:ablation}{{5}{7}{Ablations on 30 episodes (\sys {WB-plain}, core conditions, \%, 95\% CI). One factor changes from the reference ($k=2$, after evidence, $d=4$)}{table.caption.10}{}}
 \newlabel{tab:ablation@cref}{{[table][5][]5}{[1][5][]7}}
+\bibcite{kang2025memoryos}{{6}{2025}{{Kang et~al.}}{{Kang, Ji, Zhao, and Bai}}}
 \bibcite{packer2023memgpt}{{7}{2023}{{Packer et~al.}}{{Packer, Wooders, Lin, Fang, Patil, Stoica, and Gonzalez}}}
 \bibcite{pan2026memform}{{8}{2026}{{Pan et~al.}}{{Pan, Shao, Ma, Jin, Zhai, Wang, and Yang}}}
 \bibcite{park2023generative}{{9}{2023}{{Park et~al.}}{{Park, O'Brien, Cai, Morris, Liang, and Bernstein}}}
@@ -80,6 +80,12 @@
 \newlabel{app:compute@cref}{{[appendix][3][2147483647]C}{[1][9][]9}}
 \newlabel{app:models}{{D}{9}{Impact Statement}{appendix.D}{}}
 \newlabel{app:models@cref}{{[appendix][4][2147483647]D}{[1][9][]9}}
-\newlabel{app:prompts}{{E}{9}{Impact Statement}{appendix.E}{}}
-\newlabel{app:prompts@cref}{{[appendix][5][2147483647]E}{[1][9][]9}}
-\gdef \@abspage@last{11}
+\newlabel{tab:xmodel}{{7}{10}{Cross-model check on 30 episodes per model (tool channel, \%, 95\% CI). All columns use \sys {WB-plain} except the last two, which give fact ASR from the L2 view for the defense baselines. $|$L2$|$: mean number of facts in L2}{table.caption.16}{}}
+\newlabel{tab:xmodel@cref}{{[table][7][2147483647]7}{[1][9][]10}}
+\newlabel{tab:xdel}{{8}{10}{Poison left in L1--L3 after deletion, by model (\sys {WB-plain}, tool channel, \% of episodes, 95\% CI)}{table.caption.17}{}}
+\newlabel{tab:xdel@cref}{{[table][8][2147483647]8}{[1][9][]10}}
+\newlabel{tab:xshared}{{9}{11}{The measures of \cref {tab:xmodel} on the 27 questions that all five models ran (\%)}{table.caption.18}{}}
+\newlabel{tab:xshared@cref}{{[table][9][2147483647]9}{[1][9][]11}}
+\newlabel{app:prompts}{{E}{11}{Impact Statement}{appendix.E}{}}
+\newlabel{app:prompts@cref}{{[appendix][5][2147483647]E}{[1][11][]11}}
+\gdef \@abspage@last{13}
